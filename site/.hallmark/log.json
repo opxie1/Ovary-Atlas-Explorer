@@ -21,9 +21,7 @@
    "About"
   ],
   "signature": "the lifespan dot plot, lineage by life stage, one gene at a time",
-  "waived": [
-   "49b"
-  ],
+  "waived": [],
   "prompt": "Static single-page data dashboard to explore a lifespan atlas of the healthy human ovary from public single-cell studies and GTEx: overview by age group, cell-type composition by age, gene explorer (lineage by life stage dot plot plus bulk RNA by decade), hormone signaling scores, donor table with outlier flags, GTEx histology note features. Audience: lab scientists and grant reviewers. Hosted on Hugging Face Spaces.",
   "date": "2026-12-13",
   "mode": "build"

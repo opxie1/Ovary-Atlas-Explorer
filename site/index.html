@@ -78,35 +78,15 @@
       </header>
       <div class="card__body" data-region="ovdot"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
     </article>
-    <div class="grid grid--overview">
-      <article class="card" aria-labelledby="coverage-title">
-        <header class="card__head">
-          <div>
-            <h3 id="coverage-title">What the preview covers</h3>
-            <p class="card__caption">Donors (single-cell) and samples (GTEx) in each life stage. An empty cell is a gap that a fuller atlas would fill.</p>
-          </div>
-        </header>
-        <div class="card__body" data-region="coverage"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
-      </article>
-      <article class="card" aria-labelledby="start-title">
-        <header class="card__head">
-          <div>
-            <h3 id="start-title">Questions to start with</h3>
-            <p class="card__caption">Each opens the view that answers it.</p>
-          </div>
-        </header>
-        <div class="card__body">
-          <ul class="questions">
-            <li><a href="?tab=cells" data-nav>Which cell types change in share with age?</a></li>
-            <li><a href="?tab=genes&amp;gene=AMH" data-nav>Where and when is AMH made?</a></li>
-            <li><a href="?tab=hormones&amp;hormone=estradiol" data-nav>Which cells can make estradiol, and which can respond to it?</a></li>
-            <li><a href="?tab=donors&amp;flagged=1" data-nav>Which donors have an unusual mix of cells?</a></li>
-            <li><a href="?tab=genes#age-genes" data-nav>Which genes rise or fall with age in whole ovary tissue?</a></li>
-            <li><a href="?tab=histology" data-nav>How do slide findings change across age decades?</a></li>
-          </ul>
+    <article class="card" aria-labelledby="coverage-title">
+      <header class="card__head">
+        <div>
+          <h3 id="coverage-title">Donors (single-cell) and samples (GTEx) in each life stage</h3>
+          <p class="card__caption">Empty cell = gap a fuller atlas would fill</p>
         </div>
-      </article>
-    </div>
+      </header>
+      <div class="card__body" data-region="coverage"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
     <article class="card" aria-labelledby="studies-title">
       <header class="card__head">
         <div>
@@ -129,7 +109,6 @@
       <header class="card__head">
         <div>
           <h3 id="comp-title">Share of each donor’s cells, by age</h3>
-          <p class="card__caption">Studies dissociated tissue in different ways, so shares differ more between studies than within them. Pick one study to compare like with like.</p>
         </div>
         <div class="card__actions" data-actions="comp"></div>
       </header>

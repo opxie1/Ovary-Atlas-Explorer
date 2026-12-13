@@ -2,8 +2,7 @@
  * nav: top bar with seven view tabs · signature: the lifespan dot plot, lineage by life stage, one gene at a time · states: loading, empty, error, full
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a dashboard argues little by itself; every view leads with the one question the lab asked of it and states its caveat in the caption */
-/* Hallmark · waive 49b · six full-row question links on the overview, each a sentence with its chevron · at 320px a question about the ovary wraps to a second line while the whole row stays one tap target */
-/* Hallmark · answered F25 · on a phone the studies and GTEx sample tables restack as one labelled block per row and the lineage and gene tables fit the width; only the donor table scrolls sideways, its first column pinned and carrying any unusual-mix note, so nothing that explains a row sits off-screen */
+/* Hallmark · answered F25 · the studies table restacks below laptop width and the GTEx sample table on a phone, as one labelled block per row and the lineage and gene tables fit the width; only the donor table scrolls sideways, its first column pinned and carrying any unusual-mix note, so nothing that explains a row sits off-screen */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -72,10 +71,9 @@ html:not(.is-settled) .tab::after { transition: none; }
 .panel__head h2 { font-size: var(--text-2xl); max-width: 44ch; }
 .panel__lede { color: var(--color-ink-2); max-width: 72ch; }
 .grid { display: grid; gap: var(--space-lg); grid-template-columns: minmax(0, 1fr); }
-.grid--overview { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid--hormone { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-@media (max-width: 72rem) { .grid--overview, .grid--two, .grid--hormone { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 72rem) { .grid--two, .grid--hormone { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- stat row ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: var(--rule-hair) solid var(--color-rule-2); border-bottom: var(--rule-hair) solid var(--color-rule); }
@@ -119,11 +117,10 @@ html:not(.is-settled) .tab::after { transition: none; }
 .field--grow { flex: 1 1 18rem; max-width: 26rem; justify-items: stretch; }
 
 .select, .input {
-  height: var(--control-h); min-width: 12rem; max-width: 100%; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-input);
+  height: var(--control-h); min-width: 12rem; max-width: 100%; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: 0;
   background-color: var(--color-key-face); color: var(--color-ink); font-size: var(--text-md); outline: 2px solid transparent; outline-offset: -3px;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
-@supports (corner-shape: bevel) { .select, .input { border-radius: var(--cut) 3px var(--cut) 3px; corner-shape: bevel round bevel round; } }
 .select { appearance: none; padding-right: var(--space-xl); cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-2) 50%), linear-gradient(135deg, var(--color-ink-2) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
 .select:focus-visible, .input:focus-visible { outline-color: var(--color-focus); border-color: var(--color-ink-2); }
 @media (hover: hover) { .select:hover, .input:hover { background-color: var(--color-paper-2); } }
@@ -159,8 +156,8 @@ html:not(.is-settled) .tab::after { transition: none; }
 /* combobox */
 .combo { position: relative; }
 .combo .input { width: 100%; padding-right: var(--space-sm); }
-.combo__list { position: absolute; z-index: var(--z-dropdown); top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: var(--space-2xs); list-style: none; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
-.combo__opt { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-input); font-size: var(--text-md); cursor: pointer; color: var(--color-ink); }
+.combo__list { position: absolute; z-index: var(--z-dropdown); top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: var(--space-2xs); list-style: none; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 0; box-shadow: var(--shadow-pop); }
+.combo__opt { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-sm); font-size: var(--text-md); cursor: pointer; color: var(--color-ink); }
 .combo__opt[aria-selected="true"] { background: var(--color-accent-wash); color: var(--color-accent-deep); }
 @media (hover: hover) { .combo__opt:hover { background: var(--color-paper-2); } }
 .combo__hint { min-height: 1lh; color: var(--color-muted); font-size: var(--text-sm); }
@@ -178,11 +175,6 @@ html:not(.is-settled) .tab::after { transition: none; }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
 
 /* ---------- overview pieces ---------- */
-.questions { margin: 0; padding: 0; list-style: none; display: grid; }
-.questions li + li { border-top: var(--rule-hair) solid var(--color-rule); }
-.questions a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 48px; padding: var(--space-xs) 0; color: var(--color-ink); text-decoration: none; }
-.questions a::after { content: ""; flex: none; width: 8px; height: 8px; border-top: 1.5px solid var(--color-muted); border-right: 1.5px solid var(--color-muted); transform: rotate(45deg); margin-right: var(--space-2xs); transition: transform var(--dur-micro) var(--ease-out); }
-@media (hover: hover) { .questions a:hover { color: var(--color-accent-deep); text-decoration: underline; text-decoration-color: var(--color-accent); } .questions a:hover::after { transform: translateX(3px) rotate(45deg); } }
 
 .coverage { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
 .coverage th { font: 500 var(--text-sm)/1.25 var(--font-display); color: var(--color-muted); text-align: center; padding: 0 var(--space-2xs) var(--space-2xs); vertical-align: bottom; }
@@ -362,8 +354,8 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
 .table-wrap--page.is-fit .table thead th { position: sticky; top: var(--bar-total, var(--bar-h)); z-index: 2; box-shadow: inset 0 -1px 0 var(--color-rule-2); }
 .table-wrap--page.is-fit .table--pinned thead th:first-child { z-index: 3; }
 .study-name { display: block; font-weight: 500; color: var(--color-ink); }
-.table--studies th[scope="row"] { min-width: 15rem; }
-.table--studies .sub { max-width: 34ch; }
+.table--studies th[scope="row"] { min-width: 9rem; }
+.table--studies td.study-title { min-width: 14rem; max-width: 24rem; }
 .links { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; gap: var(--space-sm); }
 .links a { display: inline-flex; align-items: center; min-height: 32px; }
 .more { margin-top: var(--space-md); }
@@ -417,15 +409,6 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
   .table--genes th:last-child, .table--genes td:last-child, .table--tight th:last-child, .table--tight td:last-child { padding-right: 0; }
   .col-wide { display: none; }
   /* studies: one block per study */
-  .table--studies thead { display: none; }
-  .table--studies, .table--studies tbody, .table--studies tr { display: block; }
-  .table--studies tr { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
-  .table--studies tr:last-child { border-bottom: 0; }
-  .table--studies th[scope="row"] { display: block; position: static; min-width: 0; padding: 0 0 var(--space-xs); border: 0; box-shadow: none; background: none; }
-  .table--studies td { display: block; position: relative; padding: var(--space-3xs) 0 var(--space-3xs) calc(6.5rem + var(--space-sm)); border: 0; text-align: left; }
-  .table--studies td.num { text-align: left; white-space: normal; }
-  .table--studies td::before { content: attr(data-label); position: absolute; left: 0; top: var(--space-3xs); width: 6.5rem; color: var(--color-muted); }
-  .table--studies tbody tr:hover > * { background: none; }
 }
 
 /* ---------- review round two ---------- */
@@ -473,4 +456,23 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
   .table.table--restack tbody td { text-align: left; }
   .table--restack tbody td::before { content: attr(data-label); position: absolute; left: 0; top: var(--space-3xs); width: 7.5rem; color: var(--color-muted); font-weight: 400; text-align: left; }
   .table--restack tbody tr:hover > * { background: none; }
+}
+
+/* studies: eight columns need a little less air on a laptop, and restack as blocks below that */
+@media (max-width: 80rem) {
+  .table--studies th, .table--studies td { padding-inline: var(--space-xs); }
+  .table--studies th[scope="row"] { min-width: 7rem; }
+  .table--studies td.study-title { min-width: 11rem; }
+}
+@media (max-width: 63.9375rem) {
+  .table--studies thead { display: none; }
+  .table--studies, .table--studies tbody, .table--studies tr { display: block; }
+  .table--studies tr { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .table--studies tr:last-child { border-bottom: 0; }
+  .table--studies th[scope="row"] { display: block; position: static; min-width: 0; padding: 0 0 var(--space-xs); border: 0; box-shadow: none; background: none; }
+  .table--studies td.study-title { min-width: 0; max-width: none; }
+  .table--studies td { display: block; position: relative; padding: var(--space-3xs) 0 var(--space-3xs) calc(6.5rem + var(--space-sm)); border: 0; text-align: left; }
+  .table--studies td.num { text-align: left; white-space: normal; }
+  .table--studies td::before { content: attr(data-label); position: absolute; left: 0; top: var(--space-3xs); width: 6.5rem; color: var(--color-muted); }
+  .table--studies tbody tr:hover > * { background: none; }
 }

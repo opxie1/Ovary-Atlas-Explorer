@@ -961,14 +961,15 @@ function renderCoverage() {
         }));
     })));
   region('coverage').replaceChildren(h('div', { class: 'table-wrap' }, table),
-    h('p', { class: 'chart-note' }, 'Single-cell rows count donors, and the GTEx row counts ovaries. GTEx gives age only by decade, so each ovary sits in the stage its decade falls in. Shading is relative within each row.'));
+    h('p', { class: 'chart-note' }, 'Single-cell row = donors, GTEx row = ovaries'));
 }
 function renderStudies() {
   const m = S.manifest;
   const stages = ids => ids.map(id => S.ageById.get(id)?.short ?? id).join(', ');
   const assays = list => list.map((a, i) => [i ? ', ' : '', h('span', { class: 'nowrap' }, a)]);
   const rows = S.studies.map(st => h('tr', null,
-    h('th', { scope: 'row' }, h('span', { class: 'study-name' }, st.short), h('span', { class: 'sub' }, st.title)),
+    h('th', { scope: 'row' }, h('span', { class: 'study-name' }, st.short)),
+    h('td', { class: 'study-title', 'data-label': 'Title' }, st.title),
     h('td', { 'data-label': 'Design' }, st.design),
     h('td', { class: 'num', 'data-label': 'Donors' }, fmtInt(st.n_donors)),
     h('td', { class: 'num', 'data-label': 'Profiled' }, `${fmtInt(st.n_cells)} ${st.profile === 'nuclei' ? 'nuclei' : 'cells'}`),
@@ -979,7 +980,8 @@ function renderStudies() {
       st.url ? h('a', { href: st.url, rel: 'noopener', target: '_blank' }, 'Data') : null))));
   const g = m.gtex;
   rows.push(h('tr', null,
-    h('th', { scope: 'row' }, h('span', { class: 'study-name' }, g.label), h('span', { class: 'sub' }, 'Genotype-Tissue Expression project, ovary')),
+    h('th', { scope: 'row' }, h('span', { class: 'study-name' }, g.label)),
+    h('td', { class: 'study-title', 'data-label': 'Title' }, 'Genotype-Tissue Expression project, ovary'),
     h('td', { 'data-label': 'Design' }, 'Bulk RNA and pathology notes from deceased donors'),
     h('td', { class: 'num', 'data-label': 'Donors' }, fmtInt(m.totals.gtex_donors)),
     h('td', { class: 'num', 'data-label': 'Profiled' }, `${fmtInt(m.totals.gtex_samples)} ovaries`),
@@ -995,7 +997,7 @@ function renderStudies() {
   }
   region('studies').replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned table--studies', role: 'table' },
     h('caption', { class: 'visually-hidden' }, 'Studies in this preview'),
-    h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ['Study', 'Design', 'Donors', 'Profiled', 'Life stages', 'Assay', 'Links'].map((t, i) => h('th', { scope: 'col', role: 'columnheader', class: i === 2 || i === 3 ? 'num' : null }, t)))),
+    h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ['Study', 'Title', 'Design', 'Donors', 'Profiled', 'Life stages', 'Assay', 'Links'].map((t, i) => h('th', { scope: 'col', role: 'columnheader', class: i === 3 || i === 4 ? 'num' : null }, t)))),
     h('tbody', { role: 'rowgroup' }, rows))));
 }
 
