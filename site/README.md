@@ -1,5 +1,6 @@
 ---
 title: Ovary Atlas Explorer
+emoji: 🔬
 colorFrom: blue
 colorTo: indigo
 sdk: static
