@@ -267,15 +267,12 @@
 
   <!-- About -->
   <section class="panel panel--prose" id="panel-about" role="tabpanel" aria-labelledby="tab-about">
-    <header class="panel__head">
-      <h2>How this preview was built</h2>
-      <p class="panel__lede">A working version of the atlas dashboard, built from public data so the views can be tried now.</p>
-    </header>
+    <h2 class="visually-hidden">About</h2>
     <div class="about-layout">
     <div class="prose">
       <section aria-labelledby="about-data">
         <h3 id="about-data">Data</h3>
-        <p>Single-cell and single-nucleus RNA from <span data-bind="studies-word">six</span> studies, downloaded from CZ CELLxGENE Discover with their raw counts, and bulk RNA with slide notes for <span data-bind="gtex-samples">193</span> ovaries from the GTEx project, release 10. Study details and citations are on the Overview.</p>
+        <p>I used single-cell and single-nucleus RNA from <span data-bind="studies-word">six</span> studies, which I downloaded from CZ CELLxGENE Discover with their raw counts. I also used bulk RNA and slide notes for <span data-bind="gtex-samples">193</span> ovaries from the GTEx project (release 10). You can find each study’s details on the Overview, and the full citations are right below.</p>
         <ul class="refs" data-region="refs">
           <li>Suh Y, Jin C, Wang X, et al. The regulatory landscapes of human ovarian ageing. bioRxiv (2022). <a href="https://doi.org/10.1101/2022.05.18.492547">doi:10.1101/2022.05.18.492547</a></li>
           <li>Lengyel E, Li Y, Weigert M, et al. A molecular atlas of the human postmenopausal fallopian tube and ovary from single-cell RNA and ATAC sequencing. Cell Reports 41, 111838 (2022). <a href="https://doi.org/10.1016/j.celrep.2022.111838">doi:10.1016/j.celrep.2022.111838</a></li>
@@ -288,13 +285,13 @@
       </section>
       <section aria-labelledby="about-cells">
         <h3 id="about-cells">Which cells are kept</h3>
-        <p>Only cells labelled as normal female ovary are used. Every study’s cell labels are mapped to eight lineages: germ cells, granulosa, theca, stroma, perivascular (pericytes and smooth muscle), endothelial (blood and lymphatic), immune and epithelium.</p>
-        <p>Three studies needed care. In the fetal study, cells the authors traced to the mesonephros or the developing fallopian tube are left out, and only samples recorded as ovary are used. In Tabula Sapiens, the curated labels file 653 cells as blood vessel smooth muscle, but the authors’ own annotation and the cells’ genes (AMH, FOXL2, HSD17B1) mark them as granulosa, so the authors’ labels are used, and only droplet (10x) cells are kept. The postmenopausal study’s two oldest donors were profiled with Drop-seq rather than 10x; they are kept, and their assay is shown on the Donors view.</p>
+        <p>I only kept cells labelled as normal female ovary. Every study names its cells a little differently, so I sorted all of their labels into eight lineages: germ cells, granulosa, theca, stroma, perivascular (pericytes and smooth muscle), endothelial (blood and lymphatic), immune and epithelium.</p>
+        <p>Three studies needed some extra care. In the fetal study, I left out cells the authors traced to the mesonephros or the developing fallopian tube, and I only used samples recorded as ovary. In Tabula Sapiens, the curated labels call 653 cells blood vessel smooth muscle, but the authors’ own annotation and the cells’ genes (AMH, FOXL2, HSD17B1) mark them as granulosa, so I went with the authors’ labels. I also kept only the droplet (10x) cells there. In the postmenopausal study, the two oldest donors were profiled with Drop-seq instead of 10x. I kept them, and you can see their assay on the Donors page.</p>
       </section>
       <section aria-labelledby="about-expr">
         <h3 id="about-expr">How expression is summarized</h3>
-        <p>Each cell’s counts are scaled to 10,000 and log-transformed, log(1 + x). For each donor and lineage the dashboard stores the average of that value and the share of cells with at least one read. Groups with fewer than 10 cells are left out of expression views. A life-stage value is the average over donors, so one donor with many cells cannot outweigh the rest. A gene a study did not measure is treated as missing, never as zero.</p>
-        <p>Life stages are fetal, under 12, 12 to 39, 40 to 49, and 50 and over. <span data-bind="na-donors">Five</span> adult donors in one study have no recorded age and are shown apart, as “Adult, age n/a”. None of the <span data-bind="studies-word">six</span> studies include girls under 12, so that column stays empty.</p>
+        <p>First, I scale each cell’s counts to 10,000 and take log(1 + x). Then, for each donor and lineage, I store the average of that value and the share of cells with at least one read. I leave groups with fewer than 10 cells out of the expression views. A life-stage value is the average across donors, so one donor with tons of cells can’t drown out everyone else. If a study didn’t measure a gene, I treat it as missing, never as zero.</p>
+        <p>The life stages are fetal, under 12, 12 to 39, 40 to 49, and 50 and over. <span data-bind="na-donors">Five</span> adult donors in one study don’t have a recorded age, so they get their own group, “Adult, age n/a”. None of the <span data-bind="studies-word">six</span> studies include girls under 12, which is why that column is empty.</p>
       </section>
       <section aria-labelledby="about-stats">
         <h3 id="about-stats">Statistics</h3>
@@ -303,23 +300,31 @@
       </section>
       <section aria-labelledby="about-hormones">
         <h3 id="about-hormones">Hormone scores</h3>
-        <p>A producer score follows the meta-ligand idea: a cell type can only make a hormone if it expresses every enzyme in the last steps of its synthesis. The score is the geometric mean of those enzymes’ average levels (counts per 10,000), then log(1 + x), so it is zero when any enzyme is missing. The share of cells expressing every enzyme at once is shown beside it. Receptor panels use the same summaries as the gene view.</p>
+        <p>My producer score uses the meta-ligand idea: a cell type can only make a hormone if it expresses every enzyme needed for the last steps of making it. I take the geometric mean of those enzymes’ average levels (counts per 10,000), then log(1 + x), so the score is zero if even one enzyme is missing. Next to it, I show the share of cells that express all of the enzymes at once. The receptor panels work the same way as the gene view.</p>
       </section>
       <section aria-labelledby="about-flags">
         <h3 id="about-flags">Flags</h3>
-        <p>A donor is flagged when one lineage’s share sits at least 3.5 median-based standard deviations (scaled median absolute deviation, floor of 2 points) and at least 5 percentage points from the median of the same study. Only studies with six or more donors and donors with at least 500 cells are judged.</p>
-        <p>For GTEx, six steroid-making genes (CYP17A1, STAR, CYP11A1, HSD3B2, INSL3, LHCGR) are standardized across ovaries and averaged. Each ovary is compared with ovaries of similar age (20 to 39, 40 to 49, 50 to 59, 60 to 79) by a median-based <span class="nowrap">z-score</span>, and 3 or above is flagged.</p>
-        <p>Slide findings come from GTEx’s own curated categories where GTEx has one (<span class="nowrap">post-menopausal</span> appearance, atrophy, corpora albicantia, cysts). Follicles or oocytes, corpus luteum, and hilum or prominent vessels come from keyword rules on the note text that skip negated phrases such as “no follicles”. On the four findings GTEx does curate, the same keyword rules agree with GTEx on <span data-bind="kw-agreement">86 to 100</span> percent of ovaries.</p>
+        <p>I flag a donor when one lineage’s share is far from what’s typical in the same study: at least 3.5 median-based standard deviations (scaled median absolute deviation, with a floor of 2 points) and at least 5 percentage points away from that study’s median. I only judge studies with six or more donors, and donors with at least 500 cells.</p>
+        <p>For GTEx, I take six steroid-making genes (CYP17A1, STAR, CYP11A1, HSD3B2, INSL3, LHCGR), standardize each one across ovaries and average them. Then I compare each ovary with ovaries of a similar age (20 to 39, 40 to 49, 50 to 59, 60 to 79) using a median-based <span class="nowrap">z-score</span>, and anything at 3 or above gets flagged.</p>
+        <p>The slide findings come from GTEx’s own curated categories when there is one (<span class="nowrap">post-menopausal</span> appearance, atrophy, corpora albicantia, cysts). For follicles or oocytes, corpus luteum, and hilum or prominent vessels, I use keyword rules that search the pathologist’s notes and skip negated phrases like “no follicles”. On the four findings GTEx does curate, the same kind of rules agree with GTEx on <span data-bind="kw-agreement">86 to 100</span> percent of ovaries.</p>
       </section>
       <section aria-labelledby="about-limits">
         <h3 id="about-limits">Limits</h3>
-        <p>Studies differ in tissue handling (whole cells or nuclei, cortex biopsies or whole ovaries), in sequencing chemistry, and in how finely they label cells, and none of this is batch-corrected. Donor numbers are small. GTEx tissue comes from deceased donors, and age is released only by decade. Treat every pattern here as a lead to check in the full atlas.</p>
+        <p>There are a few things to keep in mind. The studies handled tissue differently (whole cells or nuclei, cortex biopsies or whole ovaries), used different sequencing chemistry, and labelled cells in more or less detail, and I haven’t batch-corrected any of it. The donor numbers are small. GTEx tissue comes from deceased donors, and ages are only released by decade. So treat every pattern here as a lead to check in the full atlas, not a final answer.</p>
       </section>
       <section aria-labelledby="about-update">
         <h3 id="about-update">Loading new data</h3>
-        <p>The build script reads AnnData files with raw counts. Add each file to <code>pipeline/config.json</code> with its study details and any label fixes, then run:</p>
-        <pre class="code"><code>python -I pipeline/build_data.py --raw &lt;folder with the .h5ad and GTEx files&gt;</code></pre>
-        <p>It writes everything the dashboard reads into <code>site/data/</code>, so when the full atlas is ready the same script rebuilds every view from it, with no change to the web app.</p>
+        <p>Got new data? You don’t have to touch any of the website’s code. You rebuild the data files, and the site picks them up.</p>
+        <ol class="steps">
+          <li><strong>Gather your files.</strong> Single-cell data should be AnnData files (<code>.h5ad</code>) that still have the raw counts. Put them in one folder, along with the GTEx files. The exact GTEx file names are listed under <code>gtex</code> in <code>pipeline/config.json</code>.</li>
+          <li><strong>Tell the script about each new file.</strong> Open <code>pipeline/config.json</code>. Add the file and its path under <code>single_cell</code>, then add the study’s name, title, link and citation under <code>studies</code>.</li>
+          <li><strong>Match up the names, if you need to.</strong> The script looks for columns called <code>donor_id</code>, <code>cell_type</code> and <code>development_stage</code>. If yours are named differently, point to them with <code>columns</code>. If your file has cell type names the script doesn’t know, match them to one of the eight lineages with <code>lineage_map</code>, or they won’t show up in the charts.</li>
+          <li><strong>Check which cells it keeps.</strong> By default it only keeps 10x cells from normal female ovary. To keep other assays too, set <code>assay_prefix</code> to <code>""</code>.</li>
+          <li><strong>Run it.</strong> You’ll need Python with numpy, pandas, scipy and h5py. From the project folder, run:
+            <pre class="code"><code>python -I pipeline/build_data.py --raw &lt;folder with your files&gt;</code></pre></li>
+          <li><strong>Look it over, then publish.</strong> The script writes everything into <code>site/data/</code>. Preview the site with <code>python -m http.server 8765 --directory site</code> and open <code>localhost:8765</code>. If it looks right, upload that <code>data</code> folder to wherever the site is hosted.</li>
+        </ol>
+        <p>One heads-up: the reference list and the notes about specific studies on this page are typed by hand, so update those too.</p>
       </section>
       <p class="build" data-region="build">Version 1.0.0</p>
     </div>

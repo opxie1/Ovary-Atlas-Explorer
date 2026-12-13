@@ -282,7 +282,7 @@ const DEFAULTS = Object.freeze({
   tab: 'overview', study: 'all', gene: 'AMH', lineage: 'granulosa', hormone: 'estradiol',
   sort: 'age', dir: 'asc', q: '', flagged: '0',
   feature: 'all', decade: 'all', review: '0', hq: '', hsort: 'decade', hdir: 'asc',
-  tables: '', top: '15', hall: '0',
+  tables: '',
 });
 const NAV_RESET = ['study', 'q', 'flagged', 'feature', 'decade', 'review', 'hq'];
 const SAMPLE_SORTS = ['sample', 'decade', 'z', 'rin', 'ischemic', 'autolysis'];
@@ -308,8 +308,6 @@ function sanitize(st) {
   if (st.feature !== 'all' && !S.featureIds.includes(st.feature)) st.feature = 'all';
   if (st.decade !== 'all' && !S.decades.includes(st.decade)) st.decade = 'all';
   st.gene = String(st.gene || '').trim().replace(/[^\w.\-@/:]/g, '').slice(0, 40) || DEFAULTS.gene;
-  st.top = st.top === '30' ? '30' : '15';
-  st.hall = st.hall === '1' ? '1' : '0';
   return st;
 }
 function writeURL(push) {
@@ -1105,7 +1103,6 @@ function renderRank(donors) {
 }
 
 /* ------------------------------------------------------------------ Genes */
-const FEATURED_PICK = ['AMH', 'FOXL2', 'CYP17A1', 'STAR', 'FIGLA', 'ZP3', 'DCN', 'PECAM1', 'ACTA2', 'PTPRC', 'KRT19', 'CDKN2A'];
 let geneToken = 0;
 VIEWS.genes = {
   mount() {
@@ -1246,9 +1243,7 @@ function buildCombo() {
     hint);
 }
 function featuredKeys() {
-  const avail = new Set(S.manifest.featured || []);
-  const pick = FEATURED_PICK.filter(s => avail.has(s));
-  const list = pick.length >= 6 ? pick : (S.manifest.featured || []).slice(0, 12);
+  const list = S.manifest.featured || [];
   return h('div', { class: 'field field--keys' },
     h('span', { class: 'field__label', id: 'featured-label' }, 'Featured genes'),
     h('div', { class: 'keys keys--plain', role: 'group', 'aria-labelledby': 'featured-label' },
@@ -1383,13 +1378,11 @@ function renderAgeGenes() {
   const reg = region('age');
   loadJSON('age_genes.json').then(ag => {
     if (state.tab !== 'genes') return;
-    const n = state.top === '30' ? 30 : 15;
     const table = (title, list, id) => h('div', null, h('h4', { id }, title), h('div', { class: 'table-wrap' }, h('table', { class: 'table table--genes', 'aria-labelledby': id },
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Gene'), h('th', { scope: 'col', class: 'num' }, 'ρ'), h('th', { scope: 'col', class: 'num' }, 'FDR'), h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Median TPM'), h('span', { class: 'when-narrow' }, h('span', { class: 'visually-hidden' }, 'Median '), 'TPM')))),
-      h('tbody', null, list.slice(0, n).map(r => h('tr', null, h('th', { scope: 'row' }, geneButton(r.s)), h('td', { class: 'num' }, fmtNum(r.rho)), h('td', { class: 'num' }, fmtSci(r.q)), h('td', { class: 'num' }, fmtTPM(r.tpm))))))));
+      h('tbody', null, list.map(r => h('tr', null, h('th', { scope: 'row' }, geneButton(r.s)), h('td', { class: 'num' }, fmtNum(r.rho)), h('td', { class: 'num' }, fmtSci(r.q)), h('td', { class: 'num' }, fmtTPM(r.tpm))))))));
     paint(reg, () => reg.replaceChildren(
-      h('div', { class: 'split' }, table('Higher in older ovaries', ag.up, 'age-up'), table('Lower in older ovaries', ag.down, 'age-down')),
-      h('div', { class: 'more' }, h('button', { type: 'button', class: 'key key--small', 'data-focus-key': 'age-top', onclick: () => setState({ top: n === 30 ? '15' : '30' }) }, n === 30 ? 'Show top 15' : 'Show top 30'))));
+      h('div', { class: 'split' }, table('Higher in older ovaries', ag.up, 'age-up'), table('Lower in older ovaries', ag.down, 'age-down'))));
   }).catch(err => setError(reg, 'the age trend table', err, () => renderAgeGenes()));
 }
 
@@ -1713,13 +1706,12 @@ function featuresCSV() {
 function renderSteroid() {
   const reg = region('ster');
   const recs = S.gtex.filter(r => Number.isFinite(r.steroid_z));
-  const flagged = recs.filter(r => r.steroid_high);
   const cap = $('[data-caption="ster"]');
-  if (cap) cap.replaceChildren(`Each ovary’s average level of ${S.manifest.gtex.steroidogenic_genes.length} steroid-making genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based `, h('span', { class: 'nowrap' }, 'z-score'), ` against ovaries of similar age. ${plural(flagged.length, 'ovary', 'ovaries')} at 3 or above ${flagged.length === 1 ? 'is' : 'are'} flagged for review.`);
+  if (cap) cap.replaceChildren(`Each ovary’s average level of ${S.manifest.gtex.steroidogenic_genes.length} steroid-making genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based `, h('span', { class: 'nowrap' }, 'z-score'), ` against ovaries of similar age.`);
   if (tableOn('ster')) {
-    const sorted = [...recs].sort((a, b) => b.steroid_z - a.steroid_z).slice(0, 25);
-    return reg.replaceChildren(h('p', { class: 'chart-note' }, 'The 25 highest scores. The sample table below lists every ovary.'), h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned' },
-      h('caption', { class: 'visually-hidden' }, 'Highest steroid-gene scores among GTEx ovaries'),
+    const sorted = [...recs].sort((a, b) => b.steroid_z - a.steroid_z);
+    return reg.replaceChildren(h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned' },
+      h('caption', { class: 'visually-hidden' }, 'Steroid-gene scores of GTEx ovaries, highest first'),
       h('thead', null, h('tr', null, ['Sample', 'Age', 'Compared with', 'Median-based z', 'Review'].map((t, i) => h('th', { scope: 'col', class: i === 3 ? 'num' : null }, t)))),
       h('tbody', null, sorted.map(r => h('tr', null, h('th', { scope: 'row' }, h('span', { class: 'mono-id' }, r.tissue_sample)), h('td', null, decadeLabel(r.decade)), h('td', null, `Ages ${r.steroid_ref}`), h('td', { class: 'num' }, fmtNum(r.steroid_z, 1)), h('td', null, r.steroid_high ? 'Flagged' : '')))))));
   }
@@ -1765,20 +1757,14 @@ function renderSamples(rows) {
     return setEmpty(reg, 'No ovaries match these filters', 'Try another finding, a wider age range or a shorter search.', { label: 'Clear filters', run: () => setState({ feature: 'all', decade: 'all', review: '0', hq: '' }) });
   }
   const findings = r => S.features.filter(f => r.flags?.[f.id]).map(f => f.label);
-  const LIMIT = 25;
-  const all = state.hall === '1' || rows.length <= LIMIT + 5;
-  const shown = all ? rows : rows.slice(0, LIMIT);
-  const more = rows.length > LIMIT + 5
-    ? h('div', { class: 'more' }, h('button', { type: 'button', class: 'key key--small', 'data-focus-key': 'samples-all', onclick: () => setState({ hall: all ? '0' : '1' }) }, all ? `Show the first ${LIMIT}` : `Show all ${fmtInt(rows.length)}`))
-    : null;
   reg.replaceChildren(
-    h('p', { class: 'table-count', 'aria-live': 'polite' }, rows.length === S.gtex.length ? `Showing ${fmtInt(shown.length)} of ${plural(S.gtex.length, 'ovary', 'ovaries')}` : `Showing ${fmtInt(shown.length)} of ${fmtInt(rows.length)} matching ovaries (${fmtInt(S.gtex.length)} in all)`),
+    h('p', { class: 'table-count', 'aria-live': 'polite' }, plural(rows.length, 'ovary', 'ovaries')),
     h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned table--wide table--flush table--restack' },
       h('caption', { class: 'visually-hidden' }, 'GTEx ovaries with slide findings, steroid-gene score and sample quality'),
       h('thead', null, h('tr', null,
         sortHead('Sample', 'sample', { view: 'hist' }), sortHead('Age', 'decade', { view: 'hist' }), h('th', { scope: 'col', class: 'th-plain' }, 'Findings'), sortHead('Steroid z', 'z', { num: true, view: 'hist' }),
         sortHead('RIN', 'rin', { num: true, view: 'hist' }), sortHead('Ischemic time, min', 'ischemic', { num: true, view: 'hist' }), sortHead('Autolysis', 'autolysis', { view: 'hist' }), h('th', { scope: 'col', class: 'th-plain' }, 'Pathologist notes'))),
-      h('tbody', null, shown.map(r => h('tr', null,
+      h('tbody', null, rows.map(r => h('tr', null,
         h('th', { scope: 'row', class: 'nowrap' }, h('a', { href: gtexLink(r), rel: 'noopener', target: '_blank', class: 'mono-id', 'aria-label': `${r.tissue_sample}, open the slide on the GTEx Portal` }, r.tissue_sample)),
         h('td', { class: 'nowrap', 'data-label': 'Age' }, decadeLabel(r.decade)),
         h('td', { class: 'findings', 'data-label': 'Findings' }, findings(r).map((l, i) => (i ? lowerFirst(l) : l)).join(', ') || h('span', { class: 'muted' }, 'None noted')),
@@ -1786,8 +1772,7 @@ function renderSamples(rows) {
         h('td', { class: 'num', 'data-label': 'RIN' }, Number.isFinite(r.rin) ? fmtNum(r.rin, 1) : '–'),
         h('td', { class: 'num', 'data-label': 'Ischemic time, min' }, fmtInt(r.ischemic_min)),
         h('td', { 'data-label': 'Autolysis' }, r.autolysis || '–'),
-        h('td', { class: 'notes', 'data-label': 'Pathologist notes' }, h('span', { class: 'note-text' }, r.notes || '–'))))))),
-    more);
+        h('td', { class: 'notes', 'data-label': 'Pathologist notes' }, h('span', { class: 'note-text' }, r.notes || '–'))))))));
 }
 function samplesCSV(rows) {
   downloadCSV('ovary-atlas-gtex-ovaries.csv',
