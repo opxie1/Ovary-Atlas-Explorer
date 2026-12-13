@@ -436,10 +436,13 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
 .toc { display: none; }
 /* about: the maker's name sits under a white sticker the visitor peels off */
 .about-side { display: grid; gap: var(--space-2xl); align-content: start; }
-.credit { display: grid; gap: var(--space-xs); justify-items: start; }
+.credit { display: grid; gap: var(--space-xs); justify-items: center; justify-self: start; width: fit-content; }
 .credit__label { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
-.credit__slot { position: relative; display: grid; place-items: center; width: 13rem; height: 3.5rem; }
-.credit__name { color: var(--color-ink); font: 600 var(--text-lg)/1 var(--font-display); outline: none; }
+.credit__slot { position: relative; display: grid; place-items: center; width: 14rem; height: 4.75rem; }
+.credit__who { display: grid; gap: var(--space-2xs); justify-items: center; outline: none; }
+.credit__name { color: var(--color-ink); font: 600 var(--text-lg)/1 var(--font-display); }
+.credit__email { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.2; text-decoration: none; }
+@media (hover: hover) { .credit__email:hover { color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 0.2em; } }
 .sticker { display: none; }
 .js .sticker { display: block; position: absolute; inset: 0; padding: 0; border: 0; border-radius: 50%; background: var(--color-sticker); box-shadow: var(--shadow-sticker); cursor: grab; touch-action: none; transform-origin: var(--ox, 0%) var(--oy, 50%); transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-long) var(--ease-out); }
 .js .sticker::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-sticker-lift); opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }

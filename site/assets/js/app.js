@@ -1790,6 +1790,9 @@ function initSticker() {
   const s = document.querySelector('[data-sticker]');
   if (!s) return;
   let start = null, w = 1;
+  /* the email link under the oval can't be tabbed to until the oval is off */
+  const email = s.parentElement.querySelector('.credit__email');
+  email?.setAttribute('tabindex', '-1');
   const settle = () => { s.classList.remove('is-dragging'); s.style.transform = ''; };
   const peelOff = (dx, dy, fromKeyboard) => {
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -1798,7 +1801,7 @@ function initSticker() {
     s.style.transform = `translate(${ux * w * 1.3}px, ${uy * w * 0.8 - 24}px) rotate(${ux * 28}deg) scale(0.9)`;
     s.style.opacity = '0';
     let finished = false;
-    const done = () => { if (finished) return; finished = true; s.hidden = true; if (fromKeyboard) s.previousElementSibling?.focus(); };
+    const done = () => { if (finished) return; finished = true; s.hidden = true; email?.removeAttribute('tabindex'); if (fromKeyboard) s.previousElementSibling?.focus(); };
     s.addEventListener('transitionend', e => { if (e.propertyName === 'opacity') done(); });
     setTimeout(done, 700);
   };
