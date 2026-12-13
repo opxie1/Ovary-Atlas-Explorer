@@ -1782,13 +1782,57 @@ function samplesCSV(rows) {
 
 /* ------------------------------------------------------------------ About */
 VIEWS.about = {
-  mount() {},
-  update() {
-    const m = S.manifest;
-    const b = region('build');
-    if (b) b.textContent = `Version ${m.version}, data built ${m.built}.`;
-  },
+  mount() { initSticker(); },
+  update() {},
 };
+/** The white oval over the maker's name: drag it away to peel it off; a short drag springs back. */
+function initSticker() {
+  const s = document.querySelector('[data-sticker]');
+  if (!s) return;
+  let start = null, w = 1;
+  const settle = () => { s.classList.remove('is-dragging'); s.style.transform = ''; };
+  const peelOff = (dx, dy, fromKeyboard) => {
+    const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    s.classList.remove('is-dragging');
+    s.classList.add('is-gone');
+    s.style.transform = `translate(${ux * w * 1.3}px, ${uy * w * 0.8 - 24}px) rotate(${ux * 28}deg) scale(0.9)`;
+    s.style.opacity = '0';
+    let finished = false;
+    const done = () => { if (finished) return; finished = true; s.hidden = true; if (fromKeyboard) s.previousElementSibling?.focus(); };
+    s.addEventListener('transitionend', e => { if (e.propertyName === 'opacity') done(); });
+    setTimeout(done, 700);
+  };
+  s.addEventListener('pointerdown', e => {
+    if (s.classList.contains('is-gone') || e.button > 0) return;
+    const r = s.getBoundingClientRect();
+    w = r.width;
+    /* pivot on the edge opposite the grab, so the oval lifts from where it is held */
+    s.style.setProperty('--ox', `${(1 - (e.clientX - r.left) / r.width) * 100}%`);
+    s.style.setProperty('--oy', `${(1 - (e.clientY - r.top) / r.height) * 100}%`);
+    start = { x: e.clientX, y: e.clientY };
+    s.setPointerCapture(e.pointerId);
+    s.classList.add('is-dragging');
+  });
+  s.addEventListener('pointermove', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const lift = Math.min(Math.hypot(dx, dy) / w, 1);
+    s.style.transform = `translate(${dx}px, ${dy}px) rotate(${(dx / w) * 18}deg) scale(${1 + lift * 0.05})`;
+  });
+  s.addEventListener('pointerup', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    start = null;
+    if (Math.hypot(dx, dy) > w * 0.45) peelOff(dx, dy, false); else settle();
+  });
+  s.addEventListener('pointercancel', () => { start = null; settle(); });
+  /* Enter or Space on the focused sticker peels it too */
+  s.addEventListener('click', e => {
+    if (e.detail !== 0 || s.classList.contains('is-gone')) return;
+    w = s.getBoundingClientRect().width;
+    peelOff(1, -0.4, true);
+  });
+}
 
 /* ================================================================== shell */
 function bindText() {
