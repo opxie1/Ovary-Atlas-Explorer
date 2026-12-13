@@ -146,6 +146,7 @@ html:not(.is-settled) .tab::after { transition: none; }
 
 .keys { display: inline-flex; flex-wrap: wrap; gap: var(--space-xs); padding: var(--space-xs); background: var(--color-paper-3); border-radius: var(--radius-card); box-shadow: var(--shadow-tray); max-width: 100%; }
 .keys--scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.keys--plain { padding: 0; background: none; box-shadow: none; }
 @media (max-width: 40rem) { .keys--scroll { flex-wrap: wrap; overflow-x: visible; } }
 .keys .key[aria-pressed="true"] { transform: translateY(2px); box-shadow: var(--shadow-key-press); background: var(--color-paper); color: var(--color-accent-deep); border-color: var(--color-key-edge); }
 @media (hover: hover) { .keys .key[aria-pressed="true"]:hover { transform: translateY(2px); } }

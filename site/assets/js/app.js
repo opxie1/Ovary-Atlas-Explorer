@@ -779,14 +779,14 @@ function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false }) {
   const H = Math.ceil(2 * rMax) + 4;
   const sizeSvg = sv('svg', { class: 'chart', width: x, height: H, viewBox: `0 0 ${x} ${H}`, 'aria-hidden': 'true' },
     xs.map(s => [sv('circle', { class: 'size-key', cx: s.cx, cy: H / 2, r: s.r })]));
-  const sizeLabels = xs.map(s => `${Math.round(s.f * 100)}%`).join(', ');
+  const sizeLabels = xs.map(s => `${Math.round(s.f * 100)}%`).join('\u2002');
   const swW = 22, swH = 12;
   const swatches = sv('svg', { class: 'chart', width: swW * 5 + 8, height: swH, viewBox: `0 0 ${swW * 5 + 8} ${swH}`, 'aria-hidden': 'true' },
     [1, 2, 3, 4, 5].map(i => sv('rect', { class: `legend-step seq-${i}`, x: (i - 1) * (swW + 2), y: 0, width: swW, height: swH, rx: 2 })));
   const zeroKey = sv('svg', { class: 'chart', width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' }, sv('circle', { class: 'dot-zero', cx: 6, cy: 6, r: 2.5 }));
   const noneKey = sv('svg', { class: 'chart', width: 14, height: 12, viewBox: '0 0 14 12', 'aria-hidden': 'true' }, sv('line', { class: 'nodata', x1: 2, x2: 12, y1: 6, y2: 6 }));
   return h('div', { class: 'legend', role: 'note' },
-    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, sizeName), sizeSvg, h('span', { class: 'visually-hidden' }, `Circles show ${sizeLabels}.`), h('span', { 'aria-hidden': 'true', class: 'legend__ticks' }, sizeLabels.replaceAll(', ', '\u2002'))),
+    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, sizeName), sizeSvg, h('span', { class: 'visually-hidden' }, `Circles show ${sizeLabels}.`), h('span', { 'aria-hidden': 'true', class: 'legend__ticks' }, sizeLabels)),
     h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, valueName), h('span', { class: 'legend__end' }, '0'), swatches, h('span', { class: 'legend__end' }, fmtValue(vmax)), h('span', { class: 'visually-hidden' }, ` Darker blue means higher, in five equal steps from 0 to ${fmtValue(vmax)}.`)),
     h('span', { class: 'legend__item' }, zeroKey, 'Not detected'),
     h('span', { class: 'legend__item' }, noneKey, 'No data'));
@@ -1251,7 +1251,7 @@ function featuredKeys() {
   const list = pick.length >= 6 ? pick : (S.manifest.featured || []).slice(0, 12);
   return h('div', { class: 'field field--keys' },
     h('span', { class: 'field__label', id: 'featured-label' }, 'Featured genes'),
-    h('div', { class: 'keys keys--scroll', role: 'group', 'aria-labelledby': 'featured-label' },
+    h('div', { class: 'keys keys--plain', role: 'group', 'aria-labelledby': 'featured-label' },
       list.map(sym => h('button', { type: 'button', class: 'key key--small', 'data-gene-key': sym, 'aria-pressed': String(state.gene.toUpperCase() === sym), onclick: () => setState({ gene: sym }, { push: true }) }, sym))));
 }
 function syncFeatured() {
@@ -1354,9 +1354,9 @@ function renderGeneBulk(g) {
     pts.push({ decade, v, tpm, sample, tip, say: tipText(tip) });
   });
   if (cap) {
-    let t = `GTEx bulk RNA, one dot per ovary. The bar marks each decade’s median. Not affected by the study filter.`;
-    if (g.q != null) t = `GTEx bulk RNA, one dot per ovary; the bar marks each decade’s median. Spearman ρ with age ${fmtNum(g.r)}, FDR ${fmtSci(g.q)} across ${fmtInt(S.manifest.gtex.n_tested)} genes tested.`;
-    else if (g.r != null) t = `GTEx bulk RNA, one dot per ovary; the bar marks each decade’s median. Not tested for an age trend because the median is below 1 TPM.`;
+    let t = `GTEx bulk RNA. This includes one dot per ovary and bar = decade median. Not affected by the study filter.`;
+    if (g.q != null) t = `GTEx bulk RNA. This includes one dot per ovary and bar = decade median, Spearman ρ with age = ${fmtNum(g.r)}, FDR = ${fmtSci(g.q)} over ${fmtInt(S.manifest.gtex.n_tested)} genes.`;
+    else if (g.r != null) t = `GTEx bulk RNA. This includes one dot per ovary and bar = decade median. Not tested for an age trend because the median is below 1 TPM.`;
     cap.textContent = t;
   }
   cardActions('bulk', { csv: pts.length ? () => downloadCSV(`ovary-atlas-${g.s}-gtex.csv`, ['sample', 'age_decade', 'tpm', 'log2_tpm_plus_1'], pts.map(p => [p.sample, p.decade, round(p.tpm, 3), round(p.v)])) : null });
@@ -1384,8 +1384,6 @@ function renderAgeGenes() {
   loadJSON('age_genes.json').then(ag => {
     if (state.tab !== 'genes') return;
     const n = state.top === '30' ? 30 : 15;
-    const cap = $('[data-caption="age"]');
-    if (cap) cap.textContent = `Spearman correlation with age across ${fmtInt(ag.n_samples)} GTEx ovaries. ${fmtInt(ag.n_significant)} of ${fmtInt(ag.n_tested)} genes with a median above 1 TPM change at FDR below 0.05. Select a gene to open it.`;
     const table = (title, list, id) => h('div', null, h('h4', { id }, title), h('div', { class: 'table-wrap' }, h('table', { class: 'table table--genes', 'aria-labelledby': id },
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Gene'), h('th', { scope: 'col', class: 'num' }, 'ρ'), h('th', { scope: 'col', class: 'num' }, 'FDR'), h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Median TPM'), h('span', { class: 'when-narrow' }, h('span', { class: 'visually-hidden' }, 'Median '), 'TPM')))),
       h('tbody', null, list.slice(0, n).map(r => h('tr', null, h('th', { scope: 'row' }, geneButton(r.s)), h('td', { class: 'num' }, fmtNum(r.rho)), h('td', { class: 'num' }, fmtSci(r.q)), h('td', { class: 'num' }, fmtTPM(r.tpm))))))));
