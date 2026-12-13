@@ -714,10 +714,12 @@ function dotPlot(host, o) {
   const gap = naIdx >= 0 ? (compact ? 4 : 12) : 0;
   const side = Boolean(o.legend) && !compact && avail >= 1000;
   const plotAvail = side ? avail - 288 : avail;
-  const colW = Math.min(maxCol, Math.max(minCol, Math.floor((plotAvail - labelW - gap) / o.cols.length)));
+  /* when the n/a column is last its head overhangs it, so that room comes out of the width first */
+  const tailed = !compact && naIdx === o.cols.length - 1;
+  const colW = Math.min(maxCol, Math.max(minCol, Math.floor((plotAvail - labelW - gap - (tailed ? 50 : 0)) / (o.cols.length - (tailed ? 0.5 : 0)))));
   const colX = j => labelW + colW * j + (naIdx >= 0 && j >= naIdx ? gap : 0);
   /* room for the "Adult, age n/a" head when it runs past a narrow last column */
-  const tail = !compact && naIdx === o.cols.length - 1 ? Math.max(0, Math.ceil(50 - colW / 2)) : 0;
+  const tail = tailed ? Math.max(0, Math.ceil(50 - colW / 2)) : 0;
   const plotW = labelW + colW * o.cols.length + gap;
   const W = plotW + tail;
   const headH = compact ? 26 : 46, rowH = compact ? 30 : 38;
@@ -784,7 +786,7 @@ function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false }) {
   const zeroKey = sv('svg', { class: 'chart', width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' }, sv('circle', { class: 'dot-zero', cx: 6, cy: 6, r: 2.5 }));
   const noneKey = sv('svg', { class: 'chart', width: 14, height: 12, viewBox: '0 0 14 12', 'aria-hidden': 'true' }, sv('line', { class: 'nodata', x1: 2, x2: 12, y1: 6, y2: 6 }));
   return h('div', { class: 'legend', role: 'note' },
-    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, sizeName), sizeSvg, h('span', { class: 'visually-hidden' }, `Circles show ${sizeLabels}.`), h('span', { 'aria-hidden': 'true', class: 'legend__ticks' }, sizeLabels)),
+    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, sizeName), sizeSvg, h('span', { class: 'visually-hidden' }, `Circles show ${sizeLabels}.`), h('span', { 'aria-hidden': 'true', class: 'legend__ticks' }, sizeLabels.replaceAll(', ', '\u2002'))),
     h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, valueName), h('span', { class: 'legend__end' }, '0'), swatches, h('span', { class: 'legend__end' }, fmtValue(vmax)), h('span', { class: 'visually-hidden' }, ` Darker blue means higher, in five equal steps from 0 to ${fmtValue(vmax)}.`)),
     h('span', { class: 'legend__item' }, zeroKey, 'Not detected'),
     h('span', { class: 'legend__item' }, noneKey, 'No data'));
