@@ -290,12 +290,12 @@
       </section>
       <section aria-labelledby="about-expr">
         <h3 id="about-expr">How expression is summarized</h3>
-        <p>First, I scale each cell’s counts to 10,000 and take log(1 + x). Then, for each donor and lineage, I store the average of that value and the share of cells with at least one read. I leave groups with fewer than 10 cells out of the expression views. A life-stage value is the average across donors, so one donor with tons of cells can’t drown out everyone else. If a study didn’t measure a gene, I treat it as missing, never as zero.</p>
+        <p>First, I scale each cell’s counts to 10,000 and take log(1 + x). Then, for each donor and lineage, I store the average of that value and the share of cells with at least one read. I leave groups with fewer than 10 cells out of the expression views. A life-stage value is the average across donors, so one donor with tons of cells can’t drown out everyone else. If a study didn’t measure a gene, I put it as missing. I don’t put it as 0 because it’s inaccurate and would mess up the data.</p>
         <p>The life stages are fetal, under 12, 12 to 39, 40 to 49, and 50 and over. <span data-bind="na-donors">Five</span> adult donors in one study don’t have a recorded age, so they get their own group, “Adult, age n/a”. None of the <span data-bind="studies-word">six</span> studies include girls under 12, which is why that column is empty.</p>
       </section>
       <section aria-labelledby="about-stats">
         <h3 id="about-stats">Statistics</h3>
-        <p>Age trends among single-cell donors use Spearman correlation with a permutation p value (9,999 shuffles, fixed seed, so the numbers do not change between visits). With about 20 donors of known adult age, from studies that used different methods, these are pointers for follow-up, not findings.</p>
+        <p>Age trends among single-cell donors use Spearman correlation with a permutation p value (9,999 shuffles, fixed seed, so the numbers do not change between visits). There are only about 20 donors with a known adult age, and the studies all used slightly different methods, so I’d treat these trends as hints that are worth following up on.</p>
         <p>In GTEx, each gene’s level is correlated with the midpoint of the donor’s age decade (Spearman). False discovery rates use the Benjamini-Hochberg method across the <span data-bind="gtex-tested">17,690</span> genes with a median above 1 transcript per million (TPM).</p>
       </section>
       <section aria-labelledby="about-hormones">
@@ -310,7 +310,7 @@
       </section>
       <section aria-labelledby="about-limits">
         <h3 id="about-limits">Limits</h3>
-        <p>There are a few things to keep in mind. The studies handled tissue differently (whole cells or nuclei, cortex biopsies or whole ovaries), used different sequencing chemistry, and labelled cells in more or less detail, and I haven’t batch-corrected any of it. The donor numbers are small. GTEx tissue comes from deceased donors, and ages are only released by decade. So treat every pattern here as a lead to check in the full atlas, not a final answer.</p>
+        <p>There are a few things to keep in mind. The studies handled tissue differently (whole cells or nuclei, cortex biopsies or whole ovaries), used different sequencing chemistry, and labelled cells in more or less detail, and I haven’t batch-corrected any of it. The donor numbers are small. GTEx tissue comes from deceased donors, and ages are only released by decade. So it’s best to think of every pattern here as a lead that still needs to be checked in the full atlas.</p>
       </section>
       <section aria-labelledby="about-update">
         <h3 id="about-update">Loading new data</h3>
