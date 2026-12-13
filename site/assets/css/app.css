@@ -55,8 +55,6 @@ html:not(.is-settled) .tab::after { transition: none; }
 .tab[aria-selected="true"]::after { transform: scaleX(1); }
 .tab:focus-visible { outline-offset: -4px; border-radius: var(--radius-input); }
 @media (hover: hover) { .tab:hover { color: var(--color-ink); } }
-.bar__note { margin: 0; color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; }
-html:not(.js) .bar__note { margin-left: auto; }
 @media (max-width: 80rem) {
   .bar__inner { flex-wrap: wrap; gap: 0 var(--space-md); padding-top: var(--space-xs); }
   .wordmark { flex: 1 1 auto; }
@@ -324,12 +322,6 @@ h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
 .code { margin: 0; padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-graphite); color: var(--color-graphite-ink); overflow-x: auto; font-size: var(--text-sm); line-height: 1.6; }
 @supports (corner-shape: bevel) { .code, .recipe__formula { border-radius: var(--cut) 3px var(--cut) 3px; corner-shape: bevel round bevel round; } }
 .build { color: var(--color-muted); font-size: var(--text-sm); }
-
-/* ---------- footer ---------- */
-.foot { border-top: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); }
-.foot__inner { padding-block: var(--space-lg); color: var(--color-muted); font-size: var(--text-sm); }
-.foot a { color: var(--color-ink-2); text-decoration-color: var(--color-rule-2); }
-@media (hover: hover) { .foot a:hover { color: var(--color-accent-deep); text-decoration-color: var(--color-accent); } }
 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .tab::after { transition: none; } }
 @media (forced-colors: active) { .chart .dot, .chart .bar { fill: CanvasText; } .tab[aria-selected="true"]::after { background: Highlight; } }
