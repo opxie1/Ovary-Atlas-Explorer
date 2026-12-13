@@ -1791,8 +1791,11 @@ function initSticker() {
   if (!s) return;
   let start = null, w = 1;
   /* the email link under the oval can't be tabbed to until the oval is off */
-  const email = s.parentElement.querySelector('.credit__email');
+  const slot = s.parentElement;
+  const email = slot.querySelector('.credit__email');
   email?.setAttribute('tabindex', '-1');
+  /* no native drag of the covered words, whatever is selected on the page */
+  slot.addEventListener('dragstart', e => { if (!slot.classList.contains('is-peeled')) e.preventDefault(); });
   const settle = () => { s.classList.remove('is-dragging'); s.style.transform = ''; };
   const peelOff = (dx, dy, fromKeyboard) => {
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -1801,12 +1804,15 @@ function initSticker() {
     s.style.transform = `translate(${ux * w * 1.3}px, ${uy * w * 0.8 - 24}px) rotate(${ux * 28}deg) scale(0.9)`;
     s.style.opacity = '0';
     let finished = false;
-    const done = () => { if (finished) return; finished = true; s.hidden = true; email?.removeAttribute('tabindex'); if (fromKeyboard) s.previousElementSibling?.focus(); };
+    const done = () => { if (finished) return; finished = true; s.hidden = true; slot.classList.add('is-peeled'); email?.removeAttribute('tabindex'); if (fromKeyboard) s.previousElementSibling?.focus(); };
     s.addEventListener('transitionend', e => { if (e.propertyName === 'opacity') done(); });
     setTimeout(done, 700);
   };
   s.addEventListener('pointerdown', e => {
     if (s.classList.contains('is-gone') || e.button > 0) return;
+    /* stop the press from starting a text selection or a drag of selected text */
+    e.preventDefault();
+    getSelection()?.removeAllRanges();
     const r = s.getBoundingClientRect();
     w = r.width;
     /* pivot on the edge opposite the grab, so the oval lifts from where it is held */

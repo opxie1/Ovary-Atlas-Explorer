@@ -449,6 +449,9 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
 .js .sticker.is-dragging { cursor: grabbing; transition: none; }
 .js .sticker.is-dragging::after, .js .sticker.is-gone::after { opacity: 1; }
 .js .sticker.is-gone { pointer-events: none; }
+/* while the oval is on, the words under it can't be selected or dragged, so a drag always moves the oval */
+.js .credit__slot:not(.is-peeled) .credit__who { user-select: none; -webkit-user-select: none; pointer-events: none; }
+.js .sticker { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 .sticker:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .toc__head { margin: 0 0 var(--space-xs); color: var(--color-muted); font: 500 var(--text-sm)/1.3 var(--font-display); }
 .toc ol { margin: 0; padding: 0; list-style: none; display: grid; }
