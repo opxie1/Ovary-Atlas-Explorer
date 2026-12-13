@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovary Atlas Explorer</title>
+<meta name="description" content="Explore cell types, genes and hormone signaling in the human ovary from fetal life to after menopause, built from public single-cell studies and GTEx.">
+<meta name="color-scheme" content="light">
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add("js");
+  /* If the app cannot start, fall back to the page a browser without scripting sees, with a note. */
+  window.bootFail = function () {
+    if (root.classList.contains("is-ready")) return;
+    root.classList.remove("js");
+    root.classList.add("boot-failed");
+  };
+  window.addEventListener("error", function (e) { if (!e.target || e.target === window) window.bootFail(); });
+  window.addEventListener("unhandledrejection", function () { window.bootFail(); });
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="module" src="assets/js/app.js" onerror="window.bootFail()"></script>
+<script nomodule>window.bootFail();</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="bar__inner container">
+    <a class="wordmark" href="./" data-nav aria-label="Ovary Atlas Explorer, back to the overview">Ovary Atlas Explorer</a>
+    <nav class="tabs" aria-label="Views">
+      <div class="tabs__row" role="tablist" aria-label="Views">
+        <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
+        <button type="button" class="tab" role="tab" id="tab-cells" aria-controls="panel-cells" aria-selected="false" tabindex="-1" data-tab="cells">Cell types</button>
+        <button type="button" class="tab" role="tab" id="tab-genes" aria-controls="panel-genes" aria-selected="false" tabindex="-1" data-tab="genes">Genes</button>
+        <button type="button" class="tab" role="tab" id="tab-hormones" aria-controls="panel-hormones" aria-selected="false" tabindex="-1" data-tab="hormones">Hormones</button>
+        <button type="button" class="tab" role="tab" id="tab-donors" aria-controls="panel-donors" aria-selected="false" tabindex="-1" data-tab="donors">Donors</button>
+        <button type="button" class="tab" role="tab" id="tab-histology" aria-controls="panel-histology" aria-selected="false" tabindex="-1" data-tab="histology">Histology</button>
+        <button type="button" class="tab" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1" data-tab="about">About</button>
+      </div>
+    </nav>
+    <p class="bar__note" data-bind="dataset-name">Public data preview</p>
+  </div>
+</header>
+
+<noscript>
+  <div class="container"><p class="notice">The charts on this page need JavaScript. The About section below still describes the data and methods.</p></div>
+</noscript>
+<div class="container boot-fail" role="alert">
+  <p class="notice">The interactive views could not start in this browser. Reload the page to try again. The About section below still describes the data and methods.</p>
+</div>
+
+<main id="main" class="container" tabindex="-1">
+  <h1 class="visually-hidden">Ovary Atlas Explorer</h1>
+  <p class="boot" role="status">Loading the atlas…</p>
+
+  <!-- Overview -->
+  <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <header class="panel__head">
+      <h2>The human ovary across the lifespan</h2>
+      <p class="panel__lede">Cell types, genes and hormone signals from fetal life to after menopause, gathered from <span data-bind="studies-word">six</span> public single-cell studies and <span data-bind="gtex-samples">193</span> GTEx ovaries.</p>
+    </header>
+    <dl class="stats" data-region="stats" aria-busy="true">
+      <div class="stat"><dt>Donors with single-cell data</dt><dd class="figure">31</dd></div>
+      <div class="stat"><dt>Cells and nuclei profiled</dt><dd class="figure">162,419</dd></div>
+      <div class="stat"><dt>GTEx ovaries with bulk RNA and slide notes</dt><dd class="figure">193</dd></div>
+      <div class="stat"><dt>Genes you can search</dt><dd class="figure">30,116</dd></div>
+    </dl>
+    <div class="grid grid--overview">
+      <article class="card" aria-labelledby="coverage-title">
+        <header class="card__head">
+          <div>
+            <h3 id="coverage-title">What the preview covers</h3>
+            <p class="card__caption">Donors (single-cell) and samples (GTEx) in each life stage. An empty cell is a gap that a fuller atlas would fill.</p>
+          </div>
+        </header>
+        <div class="card__body" data-region="coverage"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+      </article>
+      <article class="card" aria-labelledby="start-title">
+        <header class="card__head">
+          <div>
+            <h3 id="start-title">Questions to start with</h3>
+            <p class="card__caption">Each opens the view that answers it.</p>
+          </div>
+        </header>
+        <div class="card__body">
+          <ul class="questions">
+            <li><a href="?tab=cells" data-nav>Which cell types change in share with age?</a></li>
+            <li><a href="?tab=genes&amp;gene=AMH" data-nav>Where and when is AMH made?</a></li>
+            <li><a href="?tab=hormones&amp;hormone=estradiol" data-nav>Which cells can make estradiol, and which can respond to it?</a></li>
+            <li><a href="?tab=donors&amp;flagged=1" data-nav>Which donors have an unusual mix of cells?</a></li>
+            <li><a href="?tab=genes#age-genes" data-nav>Which genes rise or fall with age in whole ovary tissue?</a></li>
+            <li><a href="?tab=histology" data-nav>How do slide findings change across age decades?</a></li>
+          </ul>
+        </div>
+      </article>
+    </div>
+    <article class="card" aria-labelledby="studies-title">
+      <header class="card__head">
+        <div>
+          <h3 id="studies-title">Studies in this preview</h3>
+          <p class="card__caption">All single-cell data come from CZ CELLxGENE Discover; bulk RNA and slide notes come from GTEx release 10.</p>
+        </div>
+      </header>
+      <div class="card__body" data-region="studies"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- Cell types -->
+  <section class="panel" id="panel-cells" role="tabpanel" aria-labelledby="tab-cells">
+    <header class="panel__head">
+      <h2>Cell types by age</h2>
+      <p class="panel__lede">Each donor’s cells, split into eight lineages. Each dot is one donor: filled dots are whole cells, open dots are nuclei.</p>
+    </header>
+    <div class="toolbar" data-toolbar="cells"></div>
+    <article class="card" aria-labelledby="comp-title">
+      <header class="card__head">
+        <div>
+          <h3 id="comp-title">Share of each donor’s cells, by age</h3>
+          <p class="card__caption">Studies dissociated tissue in different ways, so shares differ more between studies than within them. Pick one study to compare like with like.</p>
+        </div>
+        <div class="card__actions" data-actions="comp"></div>
+      </header>
+      <div class="card__body" data-region="comp"><div class="skeleton skeleton--multiples" aria-hidden="true"></div></div>
+    </article>
+    <article class="card" aria-labelledby="rank-title">
+      <header class="card__head">
+        <div>
+          <h3 id="rank-title">Which lineages track age</h3>
+          <p class="card__caption">Spearman correlation between a donor’s age and that lineage’s share, among donors with a recorded adult age. The p value comes from 9,999 random reshuffles of the ages and is not corrected for testing eight lineages.</p>
+        </div>
+      </header>
+      <div class="card__body" data-region="rank"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- Genes -->
+  <section class="panel" id="panel-genes" role="tabpanel" aria-labelledby="tab-genes">
+    <header class="panel__head">
+      <h2>Genes</h2>
+      <p class="panel__lede">Search any gene. See which lineages express it at each life stage, how each donor compares, and how whole-ovary levels change with age.</p>
+    </header>
+    <div class="toolbar" data-toolbar="genes"></div>
+    <div data-region="gene-head" class="gene-head" aria-live="polite"></div>
+    <article class="card" aria-labelledby="dot-title">
+      <header class="card__head">
+        <div>
+          <h3 id="dot-title">Expression by lineage and life stage</h3>
+          <p class="card__caption">Dot size is the share of cells with at least one read of the gene. Colour is average expression, log(1 + counts per 10,000), averaged first within each donor and then across donors. Select a row to see each donor below.</p>
+        </div>
+        <div class="card__actions" data-actions="dot"></div>
+      </header>
+      <div class="card__body" data-region="dot"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+    </article>
+    <div class="grid grid--two">
+      <article class="card" aria-labelledby="donor-title">
+        <header class="card__head">
+          <div>
+            <h3 id="donor-title">Each donor</h3>
+            <p class="card__caption" data-caption="donor">Average expression in one lineage, one dot per donor with at least 10 cells of that lineage.</p>
+          </div>
+          <div class="card__actions" data-actions="donor"></div>
+        </header>
+        <div class="card__tools" data-tools="donor"></div>
+        <div class="card__body" data-region="donor"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+      </article>
+      <article class="card" aria-labelledby="bulk-title">
+        <header class="card__head">
+          <div>
+            <h3 id="bulk-title">Whole-ovary RNA by age decade</h3>
+            <p class="card__caption" data-caption="bulk">GTEx bulk RNA, one dot per ovary. The bar marks each decade’s median.</p>
+          </div>
+          <div class="card__actions" data-actions="bulk"></div>
+        </header>
+        <div class="card__body" data-region="bulk"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+      </article>
+    </div>
+    <article class="card" id="age-genes" aria-labelledby="age-title">
+      <header class="card__head">
+        <div>
+          <h3 id="age-title">Genes that change most with age in whole ovary tissue</h3>
+          <p class="card__caption" data-caption="age">Spearman correlation with age across GTEx ovaries, among genes with a median above 1 transcript per million. Select a gene to open it.</p>
+        </div>
+      </header>
+      <div class="card__body" data-region="age"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- Hormones -->
+  <section class="panel" id="panel-hormones" role="tabpanel" aria-labelledby="tab-hormones">
+    <header class="panel__head">
+      <h2>Hormone signaling</h2>
+      <p class="panel__lede">Which lineages carry the enzymes that make each hormone, and which carry its receptors. These scores come from RNA, so they estimate capacity, not hormone levels.</p>
+    </header>
+    <div class="toolbar" data-toolbar="hormones"></div>
+    <div class="grid grid--hormone">
+      <article class="card" aria-labelledby="make-title">
+        <header class="card__head">
+          <div>
+            <h3 id="make-title">Who can make it</h3>
+            <p class="card__caption" data-caption="make">Producer score by lineage and life stage.</p>
+          </div>
+          <div class="card__actions" data-actions="make"></div>
+        </header>
+        <div class="card__body" data-region="make"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+      </article>
+      <article class="card" aria-labelledby="recipe-title">
+        <header class="card__head">
+          <div>
+            <h3 id="recipe-title">How the score is built</h3>
+          </div>
+        </header>
+        <div class="card__body" data-region="recipe"><div class="skeleton skeleton--text" aria-hidden="true"></div></div>
+      </article>
+    </div>
+    <article class="card" aria-labelledby="hear-title">
+      <header class="card__head">
+        <div>
+          <h3 id="hear-title">Who can respond</h3>
+          <p class="card__caption">Receptor genes for the selected hormone, drawn the same way as the gene view: dot size is the share of cells with the receptor, colour is average expression.</p>
+        </div>
+        <div class="card__actions" data-actions="hear"></div>
+      </header>
+      <div class="card__body" data-region="hear"><div class="skeleton skeleton--multiples" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- Donors -->
+  <section class="panel" id="panel-donors" role="tabpanel" aria-labelledby="tab-donors">
+    <header class="panel__head">
+      <h2>Donors</h2>
+      <p class="panel__lede">Every donor in the single-cell studies, with the share of cells in each lineage. A flag marks a donor whose mix differs strongly from the rest of the same study.</p>
+    </header>
+    <div class="toolbar" data-toolbar="donors"></div>
+    <article class="card" aria-labelledby="donors-title">
+      <header class="card__head">
+        <div>
+          <h3 id="donors-title">Donor table</h3>
+          <p class="card__caption" data-caption="donors">Shares are percentages of each donor’s cells. Select a column head to sort.</p>
+        </div>
+        <div class="card__actions" data-actions="donors"></div>
+      </header>
+      <div class="card__body card__body--flush" data-region="donors"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- Histology -->
+  <section class="panel" id="panel-histology" role="tabpanel" aria-labelledby="tab-histology">
+    <header class="panel__head">
+      <h2>Slide notes and outliers (GTEx)</h2>
+      <p class="panel__lede">A pathologist described the H&amp;E slide of every GTEx ovary. Those notes, turned into features, show how the tissue changes across age decades.</p>
+    </header>
+    <article class="card" aria-labelledby="feat-title">
+      <header class="card__head">
+        <div>
+          <h3 id="feat-title">How often each finding is noted, by age decade</h3>
+          <p class="card__caption" data-caption="feat">Share of ovaries whose notes mention the finding.</p>
+        </div>
+        <div class="card__actions" data-actions="feat"></div>
+      </header>
+      <div class="card__body" data-region="feat"><div class="skeleton skeleton--multiples" aria-hidden="true"></div></div>
+    </article>
+    <article class="card" aria-labelledby="ster-title">
+      <header class="card__head">
+        <div>
+          <h3 id="ster-title">Steroid-making genes compared with age peers</h3>
+          <p class="card__caption" data-caption="ster">Each ovary’s average level of six steroid-making genes, as a median-based z-score against ovaries of similar age. Ovaries at 3 or above are flagged for review.</p>
+        </div>
+        <div class="card__actions" data-actions="ster"></div>
+      </header>
+      <div class="card__body" data-region="ster"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+    </article>
+    <div class="toolbar" data-toolbar="histology"></div>
+    <article class="card" aria-labelledby="samples-title">
+      <header class="card__head">
+        <div>
+          <h3 id="samples-title">GTEx ovaries</h3>
+          <p class="card__caption" data-caption="samples">Each sample ID opens its record in the GTEx histology viewer, where selecting the row shows the slide.</p>
+        </div>
+        <div class="card__actions" data-actions="samples"></div>
+      </header>
+      <div class="card__body card__body--flush" data-region="samples"><div class="skeleton skeleton--table" aria-hidden="true"></div></div>
+    </article>
+  </section>
+
+  <!-- About -->
+  <section class="panel panel--prose" id="panel-about" role="tabpanel" aria-labelledby="tab-about">
+    <header class="panel__head">
+      <h2>About this preview</h2>
+      <p class="panel__lede">A working version of the atlas dashboard, built from public data so the views can be tried now. When the full atlas data are ready, the same pipeline rebuilds every view from them.</p>
+    </header>
+    <div class="prose">
+      <section aria-labelledby="about-data">
+        <h3 id="about-data">Data</h3>
+        <p>Single-cell and single-nucleus RNA from <span data-bind="studies-word">six</span> studies, downloaded from CZ CELLxGENE Discover with their raw counts, and bulk RNA with slide notes for <span data-bind="gtex-samples">193</span> ovaries from the GTEx project, release 10. Study details and citations are on the Overview.</p>
+        <ul class="refs" data-region="refs">
+          <li>Suh Y, Jin C, Wang X, et al. The regulatory landscapes of human ovarian ageing. bioRxiv (2022). <a href="https://doi.org/10.1101/2022.05.18.492547">doi:10.1101/2022.05.18.492547</a></li>
+          <li>Lengyel E, Li Y, Weigert M, et al. A molecular atlas of the human postmenopausal fallopian tube and ovary from single-cell RNA and ATAC sequencing. Cell Reports 41, 111838 (2022). <a href="https://doi.org/10.1016/j.celrep.2022.111838">doi:10.1016/j.celrep.2022.111838</a></li>
+          <li>Taelman J, Czukiewska SM, Moustakas I, et al. Characterization of the human fetal gonad and reproductive tract by single-cell transcriptomics. Developmental Cell 59, 529-544 (2024). <a href="https://doi.org/10.1016/j.devcel.2024.01.006">doi:10.1016/j.devcel.2024.01.006</a></li>
+          <li>Fan X, Bialecka M, Moustakas I, et al. Single-cell reconstruction of follicular remodeling in the human adult ovary. Nature Communications 10, 3164 (2019). <a href="https://doi.org/10.1038/s41467-019-11036-9">doi:10.1038/s41467-019-11036-9</a></li>
+          <li>Jones ASK, Hannum DF, Machlin JH, et al. Cellular atlas of the human ovary using morphologically guided spatial transcriptomics and single-cell sequencing. Science Advances 10, eadm7506 (2024). <a href="https://doi.org/10.1126/sciadv.adm7506">doi:10.1126/sciadv.adm7506</a></li>
+          <li>The Tabula Sapiens Consortium. The Tabula Sapiens: a multiple-organ, single-cell transcriptomic atlas of humans. Science 376, eabl4896 (2022). <a href="https://doi.org/10.1126/science.abl4896">doi:10.1126/science.abl4896</a></li>
+          <li>GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). <a href="https://doi.org/10.1126/science.aaz1776">doi:10.1126/science.aaz1776</a>. Data from the <a href="https://gtexportal.org/home/">GTEx Portal</a>, release 10.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="about-cells">
+        <h3 id="about-cells">Which cells are kept</h3>
+        <p>Only cells labelled as normal female ovary are used. Every study’s cell labels are mapped to eight lineages: germ cells, granulosa, theca, stroma, perivascular (pericytes and smooth muscle), endothelial (blood and lymphatic), immune and epithelium.</p>
+        <p>Three studies needed care. In the fetal study, cells the authors traced to the mesonephros or the developing fallopian tube are left out, and only samples recorded as ovary are used. In Tabula Sapiens, the curated labels file 653 cells as blood vessel smooth muscle, but the authors’ own annotation and the cells’ genes (AMH, FOXL2, HSD17B1) mark them as granulosa, so the authors’ labels are used, and only droplet (10x) cells are kept. The postmenopausal study’s two oldest donors were profiled with Drop-seq rather than 10x; they are kept, and their assay is shown on the Donors view.</p>
+      </section>
+      <section aria-labelledby="about-expr">
+        <h3 id="about-expr">How expression is summarized</h3>
+        <p>Each cell’s counts are scaled to 10,000 and log-transformed, log(1 + x). For each donor and lineage the dashboard stores the average of that value and the share of cells with at least one read. Groups with fewer than 10 cells are left out of expression views. A life-stage value is the average over donors, so one donor with many cells cannot outweigh the rest. A gene a study did not measure is treated as missing, never as zero.</p>
+        <p>Life stages are fetal, under 12, 12 to 39, 40 to 49, and 50 and over. <span data-bind="na-donors">Five</span> adult donors in one study have no recorded age and are shown on their own. None of the <span data-bind="studies-word">six</span> studies include girls under 12, so that column stays empty.</p>
+      </section>
+      <section aria-labelledby="about-stats">
+        <h3 id="about-stats">Statistics</h3>
+        <p>Age trends among single-cell donors use Spearman correlation with a permutation p value (9,999 shuffles, fixed seed, so the numbers do not change between visits). With about 20 donors of known adult age, from studies that used different methods, these are pointers for follow-up, not findings.</p>
+        <p>In GTEx, each gene’s level is correlated with the midpoint of the donor’s age decade (Spearman). False discovery rates use the Benjamini-Hochberg method across the <span data-bind="gtex-tested">17,690</span> genes with a median above 1 transcript per million (TPM).</p>
+      </section>
+      <section aria-labelledby="about-hormones">
+        <h3 id="about-hormones">Hormone scores</h3>
+        <p>A producer score follows the meta-ligand idea: a cell type can only make a hormone if it expresses every enzyme in the last steps of its synthesis. The score is the geometric mean of those enzymes’ average levels (counts per 10,000), then log(1 + x), so it is zero when any enzyme is missing. The share of cells expressing every enzyme at once is shown beside it. Receptor panels use the same summaries as the gene view.</p>
+      </section>
+      <section aria-labelledby="about-flags">
+        <h3 id="about-flags">Flags</h3>
+        <p>A donor is flagged when one lineage’s share sits at least 3.5 median-based standard deviations (scaled median absolute deviation, floor of 2 points) and at least 5 percentage points from the median of the same study. Only studies with six or more donors and donors with at least 500 cells are judged.</p>
+        <p>For GTEx, six steroid-making genes (CYP17A1, STAR, CYP11A1, HSD3B2, INSL3, LHCGR) are standardized across ovaries and averaged. Each ovary is compared with ovaries of similar age (20 to 39, 40 to 49, 50 to 59, 60 to 79) by a median-based z-score, and 3 or above is flagged.</p>
+        <p>Slide findings come from GTEx’s own curated categories where GTEx has one (post-menopausal appearance, atrophy, corpora albicantia, cysts). Follicles or oocytes, corpus luteum, and hilum or prominent vessels come from keyword rules on the note text that skip negated phrases such as “no follicles”. On the four findings GTEx does curate, the same keyword rules agree with GTEx on <span data-bind="kw-agreement">86 to 100</span> percent of ovaries.</p>
+      </section>
+      <section aria-labelledby="about-limits">
+        <h3 id="about-limits">Limits</h3>
+        <p>Studies differ in tissue handling (whole cells or nuclei, cortex biopsies or whole ovaries), in sequencing chemistry, and in how finely they label cells, and none of this is batch-corrected. Donor numbers are small. GTEx tissue comes from deceased donors, and age is released only by decade. Treat every pattern here as a lead to check in the full atlas.</p>
+      </section>
+      <section aria-labelledby="about-update">
+        <h3 id="about-update">Loading new data</h3>
+        <p>The build script reads AnnData files with raw counts. Add each file to <code>pipeline/config.json</code> with its study details and any label fixes, then run:</p>
+        <pre class="code"><code>python -I pipeline/build_data.py --raw &lt;folder with the .h5ad and GTEx files&gt;</code></pre>
+        <p>It writes everything the dashboard reads into <code>site/data/</code>. Nothing in the web app changes.</p>
+      </section>
+      <p class="build" data-region="build">Version 1.0.0</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container foot__inner">
+    <p>Data from <a href="https://cellxgene.cziscience.com/">CZ CELLxGENE Discover</a> and the <a href="https://gtexportal.org/home/">GTEx Portal</a>. Sources and methods are under About.</p>
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
+<div class="visually-hidden" id="live" aria-live="polite"></div>
+</body>
+</html>

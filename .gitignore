@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Raw downloads and intermediate data stay out of the repository
+raw/
+cache/
+*.h5ad
+*.h5
+*.loom
+*.rds
+*.parquet
+*.gct
+*.gct.gz
+
+# Local tooling
+site/.hallmark/shots/
+site/.hallmark/before/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp

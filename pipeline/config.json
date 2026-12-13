@@ -1,0 +1,110 @@
+{
+  "dataset_name": "Public data preview",
+  "dataset_note": "Built from six public single-cell studies of the human ovary and GTEx v10 bulk RNA. The pipeline reads AnnData files, so a new atlas replaces these inputs without changes to the app.",
+  "n_shards": 64,
+  "studies": [
+    {
+      "id": "suh2022",
+      "short": "Suh et al. 2022",
+      "design": "Young and reproductively aged ovaries, single-nucleus RNA",
+      "title": "The regulatory landscapes of human ovarian ageing",
+      "citation": "Suh Y, Jin C, Wang X, et al. The regulatory landscapes of human ovarian ageing. bioRxiv (2022).",
+      "doi": "10.1101/2022.05.18.492547",
+      "url": "https://cellxgene.cziscience.com/collections/ce781ec4-393a-4902-94a0-5a1ca0b600ca"
+    },
+    {
+      "id": "lengyel2022",
+      "short": "Lengyel et al. 2022",
+      "design": "Postmenopausal ovaries, single-cell RNA",
+      "title": "A molecular atlas of the human postmenopausal fallopian tube and ovary from single-cell RNA and ATAC sequencing",
+      "citation": "Lengyel E, Li Y, Weigert M, et al. A molecular atlas of the human postmenopausal fallopian tube and ovary from single-cell RNA and ATAC sequencing. Cell Reports 41, 111838 (2022).",
+      "doi": "10.1016/j.celrep.2022.111838",
+      "url": "https://cellxgene.cziscience.com/collections/d36ca85c-3e8b-444c-ba3e-a645040c6185"
+    },
+    {
+      "id": "taelman2024",
+      "short": "Taelman et al. 2024",
+      "design": "Fetal ovaries, first and second trimester, single-cell RNA",
+      "title": "Characterization of the human fetal gonad and reproductive tract by single-cell transcriptomics",
+      "citation": "Taelman J, Czukiewska SM, Moustakas I, et al. Characterization of the human fetal gonad and reproductive tract by single-cell transcriptomics. Developmental Cell 59, 529-544 (2024).",
+      "doi": "10.1016/j.devcel.2024.01.006",
+      "url": "https://cellxgene.cziscience.com/collections/222e800b-c9cb-4572-831d-48f8c2ef66b9"
+    },
+    {
+      "id": "fan2019",
+      "short": "Fan et al. 2019",
+      "design": "Adult ovaries with growing and regressing follicles, single-cell RNA",
+      "title": "Single-cell reconstruction of follicular remodeling in the human adult ovary",
+      "citation": "Fan X, Bialecka M, Moustakas I, et al. Single-cell reconstruction of follicular remodeling in the human adult ovary. Nature Communications 10, 3164 (2019).",
+      "doi": "10.1038/s41467-019-11036-9",
+      "url": "https://cellxgene.cziscience.com/collections/2902f08c-f83c-470e-a541-e463e25e5058"
+    },
+    {
+      "id": "jones2024",
+      "short": "Jones et al. 2024",
+      "design": "Premenopausal ovarian tissue, single-cell RNA",
+      "title": "Cellular atlas of the human ovary using morphologically guided spatial transcriptomics and single-cell sequencing",
+      "citation": "Jones ASK, Hannum DF, Machlin JH, et al. Cellular atlas of the human ovary using morphologically guided spatial transcriptomics and single-cell sequencing. Science Advances 10, eadm7506 (2024).",
+      "doi": "10.1126/sciadv.adm7506",
+      "url": "https://cellxgene.cziscience.com/collections/6686ada5-43a8-40b6-9a05-6894503606db"
+    },
+    {
+      "id": "tabula_sapiens",
+      "short": "Tabula Sapiens 2022",
+      "design": "Ovaries from organ donors, single-cell RNA (10x only)",
+      "title": "The Tabula Sapiens: a multiple-organ, single-cell transcriptomic atlas of humans",
+      "citation": "The Tabula Sapiens Consortium. The Tabula Sapiens: a multiple-organ, single-cell transcriptomic atlas of humans. Science 376, eabl4896 (2022).",
+      "doi": "10.1126/science.abl4896",
+      "url": "https://cellxgene.cziscience.com/collections/e5f58829-1a66-40b5-a624-9046778e74f5"
+    }
+  ],
+  "single_cell": [
+    {"key": "suh2022", "study": "suh2022", "path": "3a702020-cf66-4ef5-9d11-4a5e835b7efb/data.h5ad"},
+    {"key": "lengyel2022", "study": "lengyel2022", "path": "d1207c81-7309-43a7-a5a0-f4283670b62b/data.h5ad", "assay_prefix": ""},
+    {
+      "key": "taelman2024", "study": "taelman2024", "path": "7178ec0a-b0e2-45b1-beb0-879bb69d81e9/data.h5ad",
+      "columns": {"cell_type": "cell_type_authors"},
+      "lineage_map": {
+        "Coleomic/ovarian surface epithelium": "epithelial",
+        "Endothelial cells": "endothelial",
+        "Epithelial cells from mesonephroi/Fallopian tube": "exclude",
+        "Germ cells": "germ",
+        "Immune cells": "immune",
+        "Mesonephric podocytes": "exclude",
+        "Pre-granulosa cells": "granulosa",
+        "Proliferating stromal cells": "stroma",
+        "Secretory tubules and mesonephric remnant cells": "exclude",
+        "Smooth muscle cells": "perivascular",
+        "Stromal cells from mesonephroi/Fallopian tube": "exclude",
+        "Stromal cells from the ovary": "stroma"
+      }
+    },
+    {"key": "fan2019", "study": "fan2019", "path": "1f1c5c14-5949-4c81-b28e-b272e271b672/data.h5ad"},
+    {"key": "jones2024_donor3", "study": "jones2024", "path": "a9bedd04-51cb-42ad-83fe-cd749de71f1b/data.h5ad"},
+    {"key": "jones2024_donor4", "study": "jones2024", "path": "2a65bd41-4a3f-42f4-98b2-c53962811152/data.h5ad"},
+    {"key": "jones2024_donor5", "study": "jones2024", "path": "d3d4baff-d142-4f13-acc6-96a4ef6a3e95/data.h5ad"},
+    {
+      "key": "tabula_sapiens", "study": "tabula_sapiens", "path": "bb78adbb-1428-4468-bad0-63602bb974e9/data.h5ad",
+      "columns": {"cell_type": "free_annotation"},
+      "lineage_map": {
+        "smooth muscle_pericyte": "perivascular",
+        "theca_stroma": "stroma",
+        "glandular cell": "epithelial",
+        "glandular epithelial cell": "epithelial",
+        "glial cell": "other",
+        "follicle": "granulosa",
+        "b cell": "immune"
+      }
+    }
+  ],
+  "gtex": {
+    "label": "GTEx v10",
+    "url": "https://gtexportal.org/home/",
+    "citation": "GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020).",
+    "doi": "10.1126/science.aaz1776",
+    "tpm": "gtex/gene_tpm_v10_ovary.gct.gz",
+    "subjects": "gtex/SubjectPhenotypesDS.txt",
+    "samples": "gtex/SampleAttributesDS.txt",
+    "portal": "gtex/portal_samples_ovary.json"
+  }
+}
