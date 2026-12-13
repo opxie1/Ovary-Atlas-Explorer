@@ -314,7 +314,7 @@
       </section>
       <section aria-labelledby="about-update">
         <h3 id="about-update">Loading new data</h3>
-        <p>Got new data? You don’t have to touch any of the website’s code. You rebuild the data files, and the site picks them up.</p>
+        <p>If you have new data, you can easily rebuild the data files and the site will pick them up.</p>
         <ol class="steps">
           <li><strong>Gather your files.</strong> Single-cell data should be AnnData files (<code>.h5ad</code>) that still have the raw counts. Put them in one folder, along with the GTEx files. The exact GTEx file names are listed under <code>gtex</code> in <code>pipeline/config.json</code>.</li>
           <li><strong>Tell the script about each new file.</strong> Open <code>pipeline/config.json</code>. Add the file and its path under <code>single_cell</code>, then add the study’s name, title, link and citation under <code>studies</code>.</li>
