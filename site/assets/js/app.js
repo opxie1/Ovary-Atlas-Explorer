@@ -1707,7 +1707,7 @@ function renderSteroid() {
   const reg = region('ster');
   const recs = S.gtex.filter(r => Number.isFinite(r.steroid_z));
   const cap = $('[data-caption="ster"]');
-  if (cap) cap.replaceChildren(`Each ovary’s average level of ${S.manifest.gtex.steroidogenic_genes.length} steroid-making genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based `, h('span', { class: 'nowrap' }, 'z-score'), ` against ovaries of similar age.`);
+  if (cap) cap.replaceChildren(`Each ovary’s combined score for ${S.manifest.gtex.steroidogenic_genes.length} steroid-related genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based `, h('span', { class: 'nowrap' }, 'z-score'), ` against ovaries of similar age.`);
   if (tableOn('ster')) {
     const sorted = [...recs].sort((a, b) => b.steroid_z - a.steroid_z);
     return reg.replaceChildren(h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned' },

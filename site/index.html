@@ -245,8 +245,8 @@
     <article class="card" aria-labelledby="ster-title">
       <header class="card__head">
         <div>
-          <h3 id="ster-title">Steroid-making genes compared with age peers</h3>
-          <p class="card__caption" data-caption="ster">Each ovary’s average level of six steroid-making genes, as a median-based z-score against ovaries of similar age. Ovaries at 3 or above are flagged for review.</p>
+          <h3 id="ster-title">Steroid-related genes compared with age peers</h3>
+          <p class="card__caption" data-caption="ster">Each ovary’s combined score for six steroid-related genes, as a median-based z-score against ovaries of similar age. Ovaries at 3 or above are flagged for review.</p>
         </div>
         <div class="card__actions" data-actions="ster"></div>
       </header>
@@ -290,22 +290,22 @@
       </section>
       <section aria-labelledby="about-expr">
         <h3 id="about-expr">How expression is summarized</h3>
-        <p>First, I scale each cell’s counts to 10,000 and take log(1 + x). Then, for each donor and lineage, I store the average of that value and the share of cells with at least one read. I leave groups with fewer than 10 cells out of the expression views. A life-stage value is the average across donors, so one donor with tons of cells can’t drown out everyone else. If a study didn’t measure a gene, I put it as missing. I don’t put it as 0 because it’s inaccurate and would mess up the data.</p>
+        <p>First, I scale each cell’s counts to 10,000 and take log(1 + x). Then, for each donor and lineage, I store the average of that value and the share of cells with at least one count. I leave groups with fewer than 10 cells out of the expression views. A life-stage value is the average across donors, so one donor with tons of cells can’t drown out everyone else. If a study didn’t measure a gene, I put it as missing. I don’t put it as 0 because it’s inaccurate and would mess up the data.</p>
         <p>The life stages are fetal, under 12, 12 to 39, 40 to 49, and 50 and over. <span data-bind="na-donors">Five</span> adult donors in one study don’t have a recorded age, so they get their own group, “Adult, age n/a”. None of the <span data-bind="studies-word">six</span> studies include girls under 12, which is why that column is empty.</p>
       </section>
       <section aria-labelledby="about-stats">
         <h3 id="about-stats">Statistics</h3>
         <p>Age trends among single-cell donors use Spearman correlation with a permutation p value (9,999 shuffles, fixed seed, so the numbers do not change between visits). There are only about 20 donors with a known adult age, and the studies all used slightly different methods, so I’d treat these trends as hints that are worth following up on.</p>
-        <p>In GTEx, each gene’s level is correlated with the midpoint of the donor’s age decade (Spearman). False discovery rates use the Benjamini-Hochberg method across the <span data-bind="gtex-tested">17,690</span> genes with a median above 1 transcript per million (TPM).</p>
+        <p>In GTEx, each gene’s level is correlated with the midpoint of the donor’s age decade (Spearman). False discovery rates use the Benjamini-Hochberg method across the <span data-bind="gtex-tested">17,690</span> genes with a median of at least 1 transcript per million (TPM).</p>
       </section>
       <section aria-labelledby="about-hormones">
         <h3 id="about-hormones">Hormone scores</h3>
-        <p>My producer score uses the meta-ligand idea: a cell type can only make a hormone if it expresses every enzyme needed for the last steps of making it. I take the geometric mean of those enzymes’ average levels (counts per 10,000), then log(1 + x), so the score is zero if even one enzyme is missing. Next to it, I show the share of cells that express all of the enzymes at once. The receptor panels work the same way as the gene view.</p>
+        <p>My producer score uses the meta-ligand idea: a cell type can only make a hormone if it expresses every enzyme on that hormone’s list. I take the geometric mean of those enzymes’ average levels (counts per 10,000), then log(1 + x), so the score is zero if even one enzyme is missing. Next to it, I show the share of cells that express all of the enzymes at once. The receptor panels work the same way as the gene view.</p>
       </section>
       <section aria-labelledby="about-flags">
         <h3 id="about-flags">Flags</h3>
         <p>I flag a donor when one lineage’s share is far from what’s typical in the same study: at least 3.5 median-based standard deviations (scaled median absolute deviation, with a floor of 2 points) and at least 5 percentage points away from that study’s median. I only judge studies with six or more donors, and donors with at least 500 cells.</p>
-        <p>For GTEx, I take six steroid-making genes (CYP17A1, STAR, CYP11A1, HSD3B2, INSL3, LHCGR), standardize each one across ovaries and average them. Then I compare each ovary with ovaries of a similar age (20 to 39, 40 to 49, 50 to 59, 60 to 79) using a median-based <span class="nowrap">z-score</span>, and anything at 3 or above gets flagged.</p>
+        <p>For GTEx, I take six genes tied to making steroids (CYP17A1, STAR, CYP11A1, HSD3B2, INSL3, LHCGR), standardize each one across ovaries and average them. Then I compare each ovary with ovaries of a similar age (20 to 39, 40 to 49, 50 to 59, 60 to 79) using a median-based <span class="nowrap">z-score</span>, and anything at 3 or above gets flagged.</p>
         <p>The slide findings come from GTEx’s own curated categories when there is one (<span class="nowrap">post-menopausal</span> appearance, atrophy, corpora albicantia, cysts). For follicles or oocytes, corpus luteum, and hilum or prominent vessels, I use keyword rules that search the pathologist’s notes and skip negated phrases like “no follicles”. On the four findings GTEx does curate, the same kind of rules agree with GTEx on <span data-bind="kw-agreement">86 to 100</span> percent of ovaries.</p>
       </section>
       <section aria-labelledby="about-limits">
