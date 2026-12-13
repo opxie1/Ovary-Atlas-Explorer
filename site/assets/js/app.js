@@ -769,7 +769,7 @@ function dotPlot(host, o) {
   return interactive(svg, marks, { key: o.key, label: o.label, grid: true, onSelect: o.onSelect ? mk => o.onSelect(mk.rowId) : null });
 }
 const dotRadiusMax = (colW, rowH) => Math.max(4, Math.min(colW, rowH) / 2 - 3);
-function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false }) {
+function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false, tickSep = '\u2002' }) {
   const rowH = compact ? 30 : 38;
   const rMax = dotRadiusMax(compact ? 50 : 68, rowH);
   const sizes = [0.1, 0.5, 1];
@@ -779,7 +779,7 @@ function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false }) {
   const H = Math.ceil(2 * rMax) + 4;
   const sizeSvg = sv('svg', { class: 'chart', width: x, height: H, viewBox: `0 0 ${x} ${H}`, 'aria-hidden': 'true' },
     xs.map(s => [sv('circle', { class: 'size-key', cx: s.cx, cy: H / 2, r: s.r })]));
-  const sizeLabels = xs.map(s => `${Math.round(s.f * 100)}%`).join('\u2002');
+  const sizeLabels = xs.map(s => `${Math.round(s.f * 100)}%`).join(tickSep);
   const swW = 22, swH = 12;
   const swatches = sv('svg', { class: 'chart', width: swW * 5 + 8, height: swH, viewBox: `0 0 ${swW * 5 + 8} ${swH}`, 'aria-hidden': 'true' },
     [1, 2, 3, 4, 5].map(i => sv('rect', { class: `legend-step seq-${i}`, x: (i - 1) * (swW + 2), y: 0, width: swW, height: swH, rx: 2 })));
@@ -1400,7 +1400,7 @@ VIEWS.hormones = {
     const tb = $('[data-toolbar="hormones"]');
     tb.append(h('div', { class: 'field field--keys' },
       h('span', { class: 'field__label', id: 'hormone-label' }, 'Hormone'),
-      h('div', { class: 'keys keys--scroll', role: 'group', 'aria-labelledby': 'hormone-label' },
+      h('div', { class: 'keys keys--plain', role: 'group', 'aria-labelledby': 'hormone-label' },
         S.hormones.map(hz => h('button', { type: 'button', class: 'key key--small', 'data-hormone-key': hz.id, 'aria-pressed': String(state.hormone === hz.id), 'aria-label': hz.name, onclick: () => setState({ hormone: hz.id }) }, hormoneShort(hz))))),
     studyField('hormones'));
   },
@@ -1453,8 +1453,6 @@ function renderMake(hz, scores) {
   const vmax = grid.vmax > 0 ? grid.vmax : 1;
   const multi = (hz.genes || []).length > 1;
   const opts = { fmtValue: v => fmtNum(v), valueName: 'producer score', sizeName: multi ? 'of cells carry every enzyme' : 'of cells express it', what: (hz.genes || []).join(' and ') };
-  const cap = $('[data-caption="make"]');
-  if (cap) cap.textContent = `Producer score for ${lowerFirst(hz.name)} by lineage and life stage. Colour is the score; dot size is the share of cells ${multi ? 'with every enzyme' : 'expressing the gene'}.`;
   cardActions('make', { csv: () => gridCSV(`ovary-atlas-${hz.id}-producers.csv`, rows, cols, grid.cell, 'producer_score', multi ? 'fraction_coexpressing' : 'fraction_expressing') });
   paint(region('make'), () => {
     const reg = region('make');
@@ -1463,7 +1461,7 @@ function renderMake(hz, scores) {
     if (!grid.best) return setEmpty(reg, `No lineage here carries every enzyme for ${lowerFirst(hz.name)}`, 'At least one enzyme was not detected in any group with 10 or more cells.', state.study === 'all' ? null : { label: 'Show all studies', run: () => setState({ study: 'all' }) });
     const host = h('div', { class: 'chart' });
     reg.replaceChildren(host);
-    dotPlot(host, { key: 'make', label: `${hz.name} producer score by lineage and life stage`, rows, cols, cell: grid.cell, vmax, ...opts, legend: dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Producer score', sizeName: multi ? 'Share with every enzyme' : 'Share of cells' }) });
+    dotPlot(host, { key: 'make', label: `${hz.name} producer score by lineage and life stage`, rows, cols, cell: grid.cell, vmax, ...opts, legend: dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Producer score', sizeName: multi ? 'Share with every enzyme' : 'Share of cells', tickSep: ', ' }) });
   });
 }
 function renderReceptors(hz, receptors, genes) {
@@ -1490,7 +1488,7 @@ function renderReceptors(hz, receptors, genes) {
       }));
     }
     const wrap = h('div', { class: `multiples multiples--3` });
-    reg.replaceChildren(dotLegend({ vmax: 1, fmtValue: () => 'highest', valueName: 'Average expression, each gene to its own highest group', sizeName: 'Share of cells', compact: true }), wrap);
+    reg.replaceChildren(dotLegend({ vmax: 1, fmtValue: () => 'highest', valueName: 'Average expression, each gene to its own highest group', sizeName: 'Share of cells', compact: true, tickSep: ', ' }), wrap);
     receptors.forEach((sym, i) => {
       const g = genes[i];
       const host = h('div', { class: 'chart' });
@@ -1569,14 +1567,11 @@ function ageCell(d) {
 }
 function renderDonorTable(rows) {
   const reg = region('donors');
-  const total = S.donors.filter(inStudy).length;
-  const cap = $('[data-caption="donors"]');
-  if (cap) cap.textContent = `Shares are percentages of each donor’s ${state.study !== 'all' && S.studyById.get(state.study)?.profile === 'nuclei' ? 'nuclei' : 'cells'}. Select a column head to sort.`;
   if (!rows.length) {
     return setEmpty(reg, 'No donors match these filters', state.flagged === '1' ? 'No donor in this selection has an unusual mix of cells.' : 'Try a shorter search or another study.', { label: 'Clear filters', run: () => setState({ q: '', flagged: '0', study: 'all' }) });
   }
   reg.replaceChildren(
-    h('p', { class: 'table-count', 'aria-live': 'polite' }, `Showing ${fmtInt(rows.length)} of ${plural(total, 'donor')}`),
+    h('p', { class: 'table-count', 'aria-live': 'polite' }, plural(rows.length, 'donor')),
     h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned table--wide table--flush table--donors' },
       h('caption', { class: 'visually-hidden' }, 'Donors and the share of their cells in each lineage'),
       h('thead', null, h('tr', null,

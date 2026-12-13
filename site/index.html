@@ -176,16 +176,14 @@
   <!-- Hormones -->
   <section class="panel" id="panel-hormones" role="tabpanel" aria-labelledby="tab-hormones">
     <header class="panel__head">
-      <h2>Which cells make each hormone, and which respond</h2>
-      <p class="panel__lede">Which lineages carry the enzymes that make each hormone, and which carry its receptors. These scores come from RNA, so they estimate capacity, not hormone levels.</p>
+      <h2>Hormones</h2>
     </header>
     <div class="toolbar" data-toolbar="hormones"></div>
     <div class="grid grid--hormone">
       <article class="card" aria-labelledby="make-title">
         <header class="card__head">
           <div>
-            <h3 id="make-title">Who can make it</h3>
-            <p class="card__caption" data-caption="make">Producer score by lineage and life stage.</p>
+            <h3 id="make-title" class="visually-hidden">Producer score</h3>
           </div>
           <div class="card__actions" data-actions="make"></div>
         </header>
@@ -194,7 +192,7 @@
       <article class="card" aria-labelledby="recipe-title">
         <header class="card__head">
           <div>
-            <h3 id="recipe-title">How the score is built</h3>
+            <h3 id="recipe-title">Code</h3>
           </div>
         </header>
         <div class="card__body" data-region="recipe"><div class="skeleton skeleton--text" aria-hidden="true"></div></div>
@@ -215,15 +213,13 @@
   <!-- Donors -->
   <section class="panel" id="panel-donors" role="tabpanel" aria-labelledby="tab-donors">
     <header class="panel__head">
-      <h2>Each donor’s mix of cells</h2>
-      <p class="panel__lede">Every donor in the single-cell studies, with the share of cells in each lineage. A flag marks a donor whose mix differs strongly from the rest of the same study.</p>
+      <h2>Cell Donors</h2>
     </header>
     <div class="toolbar" data-toolbar="donors"></div>
     <article class="card" aria-labelledby="donors-title">
       <header class="card__head">
         <div>
           <h3 id="donors-title">Lineage shares and flags, donor by donor</h3>
-          <p class="card__caption" data-caption="donors">Shares are percentages of each donor’s cells. Select a column head to sort.</p>
         </div>
         <div class="card__actions" data-actions="donors"></div>
       </header>
@@ -234,14 +230,13 @@
   <!-- Histology -->
   <section class="panel" id="panel-histology" role="tabpanel" aria-labelledby="tab-histology">
     <header class="panel__head">
-      <h2>How slide findings change across age decades</h2>
-      <p class="panel__lede">A pathologist described the H&amp;E slide of every GTEx ovary. Turned into features, those notes show how the tissue changes across age decades, and a steroid-gene score flags ovaries that stand apart from others their age.</p>
+      <h2>Histology</h2>
+      <p class="panel__lede">A pathologist described the H&amp;E slide of every GTEx ovary. This shows how the tissue changes across age decades, as well as how a steroid-gene score flags ovaries that stand apart from others their age.</p>
     </header>
     <article class="card" aria-labelledby="feat-title">
       <header class="card__head">
         <div>
           <h3 id="feat-title">How often each finding is noted, by age decade</h3>
-          <p class="card__caption" data-caption="feat">Share of ovaries whose notes mention the finding.</p>
         </div>
         <div class="card__actions" data-actions="feat"></div>
       </header>
