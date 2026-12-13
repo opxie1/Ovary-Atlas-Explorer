@@ -57,7 +57,7 @@ AGE_GROUPS = [
     {"id": "12-39", "label": "12 to 39 years", "short": "12–39"},
     {"id": "40-49", "label": "40 to 49 years", "short": "40–49"},
     {"id": "50plus", "label": "50 years and over", "short": "≥50"},
-    {"id": "na", "label": "Adult, age not reported", "short": "Adult, age n/a"},
+    {"id": "na", "label": "Adult, age n/a", "short": "Adult, age n/a"},
 ]
 AGE_INDEX = {g["id"]: i for i, g in enumerate(AGE_GROUPS)}
 
@@ -181,7 +181,7 @@ def parse_stage(label: str) -> dict:
         mo = int(m.group(1))
         return {"years": round(mo / 12, 2), "weeks": None, "group": "lt12", "detail": f"{mo} months"}
     return {"years": None, "weeks": None, "group": "na",
-            "detail": "Adult, age not reported" if "adult" in s.lower() else (s or "Not reported")}
+            "detail": "Adult, age n/a" if "adult" in s.lower() else (s or "Not reported")}
 
 
 def gtex_age_group(decade: str) -> str:

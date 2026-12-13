@@ -3,7 +3,7 @@
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a dashboard argues little by itself; every view leads with the one question the lab asked of it and states its caveat in the caption */
 /* Hallmark · waive 49b · six full-row question links on the overview, each a sentence with its chevron · at 320px a question about the ovary wraps to a second line while the whole row stays one tap target */
-/* Hallmark · answered F25 · the donor table pins its first column, so on a phone each donor ID stays in view while the lineage shares scroll sideways */
+/* Hallmark · answered F25 · on a phone the studies and GTEx sample tables restack as one labelled block per row and the lineage and gene tables fit the width; only the donor table scrolls sideways, its first column pinned and carrying any unusual-mix note, so nothing that explains a row sits off-screen */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -71,7 +71,7 @@ html:not(.js) .bar__note { margin-left: auto; }
 .panel + .panel { margin-top: var(--space-2xl); }
 .js .panel + .panel { margin-top: 0; }
 .panel__head { display: grid; gap: var(--space-xs); }
-.panel__head h2 { font-size: var(--text-2xl); max-width: 32ch; }
+.panel__head h2 { font-size: var(--text-2xl); max-width: 44ch; }
 .panel__lede { color: var(--color-ink-2); max-width: 72ch; }
 .grid { display: grid; gap: var(--space-lg); grid-template-columns: minmax(0, 1fr); }
 .grid--overview { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -97,7 +97,7 @@ html:not(.js) .bar__note { margin-left: auto; }
 .card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) 0; }
 .card__head > div:first-child { display: grid; gap: var(--space-2xs); min-width: 0; }
 .card__head h3 { font-size: var(--text-lg); max-width: none; }
-.card__caption { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; max-width: 80ch; }
+.card__caption { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; max-width: 64ch; }
 .card__actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
 .card__actions:empty { display: none; }
 .card__tools { padding: var(--space-md) var(--space-lg) 0; }
@@ -113,7 +113,8 @@ html:not(.js) .bar__note { margin-left: auto; }
 }
 
 /* ---------- toolbar and controls ---------- */
-.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-lg); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-md) var(--space-lg); }
+.toolbar > .check { align-self: flex-end; }
 .toolbar:empty { display: none; }
 .field { display: grid; gap: var(--space-2xs); min-width: 0; justify-items: start; }
 .field__label { color: var(--color-muted); font: 500 var(--text-sm)/1.2 var(--font-display); }
@@ -202,7 +203,8 @@ html:not(.js) .bar__note { margin-left: auto; }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .table tbody th { font-weight: 400; color: var(--color-ink); }
 .table td.num { white-space: nowrap; }
-.table .sort { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.table .sort { position: relative; display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.table .sort::before { content: ""; position: absolute; inset: calc(-1 * var(--space-xs)) calc(-1 * var(--space-2xs)); }
 .table th.num .sort { flex-direction: row-reverse; }
 .table .sort::after { content: ""; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--color-rule-2); }
 .table th[aria-sort="ascending"] .sort::after { border-top: 0; border-bottom: 5px solid var(--color-ink-2); }
@@ -217,13 +219,13 @@ html:not(.js) .bar__note { margin-left: auto; }
 .table--flush th:first-child, .table--flush td:first-child { padding-left: var(--space-lg); }
 .table--flush th:last-child, .table--flush td:last-child { padding-right: var(--space-lg); }
 .cell-flag { display: inline-flex; align-items: baseline; gap: var(--space-2xs); color: var(--color-ink); }
-.cell-flag svg { flex: none; align-self: center; color: var(--color-accent-deep); }
+.cell-flag svg { flex: none; align-self: flex-start; height: 1.5em; height: 1lh; color: var(--color-accent-deep); }
 .is-flagged-value { font-weight: 600; color: var(--color-accent-deep); }
 .muted { color: var(--color-muted); }
 .note-text { max-width: 44ch; color: var(--color-ink-2); }
 .table a { color: var(--color-ink); text-decoration-color: var(--color-rule-2); }
 @media (hover: hover) { .table a:hover { text-decoration-color: var(--color-accent); color: var(--color-accent-deep); } }
-.gene-link { padding: 0; border: 0; background: none; font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule-2); text-underline-offset: 0.2em; cursor: pointer; min-height: 32px; }
+.gene-link { white-space: nowrap; padding: 0; border: 0; background: none; font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule-2); text-underline-offset: 0.2em; cursor: pointer; min-height: 32px; }
 @media (hover: hover) { .gene-link:hover { color: var(--color-accent-deep); text-decoration-color: var(--color-accent); } }
 .table-count { padding: 0 var(--space-lg) var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
 
@@ -234,6 +236,8 @@ html:not(.js) .bar__note { margin-left: auto; }
 /* ---------- charts ---------- */
 .chart { position: relative; min-width: 0; }
 .chart svg { overflow: visible; touch-action: pan-y; }
+/* focus moved here by script lands on a heading or the main region, which are not controls, so they show no ring */
+h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus { outline: none; }
 .chart svg:focus { outline: none; }
 .chart svg:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
 .chart text { font-family: var(--font-body); font-size: 12px; fill: var(--chart-ink); font-variant-numeric: tabular-nums; }
@@ -352,7 +356,7 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
 .seq-3 { fill: var(--seq-500); }
 .seq-4 { fill: var(--seq-600); }
 .seq-5 { fill: var(--seq-700); }
-.chart .dot-zero { fill: var(--color-muted); }
+.chart .dot-zero { fill: none; stroke: var(--color-rule-2); stroke-width: 1; }
 .chart .nodata { stroke: var(--color-muted); stroke-width: 1.5; stroke-linecap: round; }
 .chart .dot--quiet { fill: var(--color-glyph-4); }
 .chart .bar--quiet { fill: var(--color-glyph-3); }
@@ -383,15 +387,18 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
 .gene-head__name { margin: 0; }
 
 .table .nowrap, .table thead th { white-space: nowrap; }
-.table td.mix { min-width: 11rem; max-width: 16rem; }
+.table td.mix { min-width: 10rem; max-width: 16rem; }
 .table--donors td.num, .table--donors th.num { padding-inline: var(--space-xs); }
 .table td.findings { min-width: 11rem; max-width: 16rem; }
 .table td.notes { min-width: 18rem; }
 .when-narrow { display: none; }
+.table .sub.when-narrow, .table .sub.flag-note { display: none; }
+.nowrap { white-space: nowrap; }
 .coverage thead th { white-space: nowrap; }
 @media (max-width: 40rem) {
   .when-wide { display: none; }
   .when-narrow { display: inline; }
+  .table .sub.when-narrow { display: block; }
   .coverage th[scope="row"] span { display: none; }
   .coverage thead th { font-size: var(--text-xs); }
 }
@@ -403,4 +410,75 @@ html:not(.js) .tabs, html:not(.js) .panel:not(#panel-about) { display: none; }
   .table-count { padding-inline: var(--space-md); }
   .table--flush th:first-child, .table--flush td:first-child { padding-left: var(--space-md); }
   .table--flush th:last-child, .table--flush td:last-child { padding-right: var(--space-md); }
+}
+
+/* ---------- review fixes ---------- */
+.chart .ref-label { paint-order: stroke; stroke: var(--chart-surface); stroke-width: 4px; stroke-linejoin: round; }
+/* gene tables: rows read on one line; the tap area grows without moving the text */
+.table--genes th, .table--genes td { vertical-align: middle; }
+.table--genes .gene-link { position: relative; min-height: 0; }
+.table--genes .gene-link::after { content: ""; position: absolute; inset: -8px -6px; }
+@media (max-width: 40rem) {
+  .table th, .table td { padding-inline: var(--space-xs); }
+  .table--genes th, .table--genes td, .table--tight th, .table--tight td { padding-inline: var(--space-2xs); }
+  .table--genes th:first-child, .table--genes td:first-child, .table--tight th:first-child, .table--tight td:first-child { padding-left: 0; }
+  .table--genes th:last-child, .table--genes td:last-child, .table--tight th:last-child, .table--tight td:last-child { padding-right: 0; }
+  .col-wide { display: none; }
+  /* studies: one block per study */
+  .table--studies thead { display: none; }
+  .table--studies, .table--studies tbody, .table--studies tr { display: block; }
+  .table--studies tr { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .table--studies tr:last-child { border-bottom: 0; }
+  .table--studies th[scope="row"] { display: block; position: static; min-width: 0; padding: 0 0 var(--space-xs); border: 0; box-shadow: none; background: none; }
+  .table--studies td { display: block; position: relative; padding: var(--space-3xs) 0 var(--space-3xs) calc(6.5rem + var(--space-sm)); border: 0; text-align: left; }
+  .table--studies td.num { text-align: left; white-space: normal; }
+  .table--studies td::before { content: attr(data-label); position: absolute; left: 0; top: var(--space-3xs); width: 6.5rem; color: var(--color-muted); }
+  .table--studies tbody tr:hover > * { background: none; }
+}
+
+/* ---------- review round two ---------- */
+/* dot plot: key beside a wide plot */
+.dot-layout { display: flex; align-items: flex-start; gap: var(--space-xl); }
+.dot-layout > .chart-scroll { flex: 0 1 auto; min-width: 0; }
+.legend.legend--side { flex: 0 0 15rem; display: grid; align-content: start; gap: var(--space-md); margin: var(--space-xl) 0 0; }
+.legend--side .legend__item { flex-wrap: wrap; row-gap: var(--space-2xs); }
+.legend--side .legend__label { flex-basis: 100%; }
+/* coverage grid: the n/a column on its own grey band */
+.coverage .col-na { border: 3px solid var(--color-paper-2); background-clip: padding-box; box-shadow: 0 3px 0 0 var(--color-paper-2); }
+.coverage thead th.col-na { background: var(--color-paper-2); border-radius: 6px 6px 0 0; color: var(--color-ink-2); white-space: normal; }
+.coverage tbody td.col-na { border-radius: 0; }
+.coverage tbody td.col-na.is-empty { box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 0 var(--color-paper-2); }
+.coverage tbody tr:last-child td.col-na { border-radius: 0 0 6px 6px; box-shadow: none; }
+.coverage tbody tr:last-child td.col-na.is-empty { box-shadow: inset 0 0 0 1px var(--color-rule); }
+/* hormones: the recipe card keeps its own height */
+.grid--hormone > .card { align-self: start; }
+/* about: contents beside the prose */
+.about-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
+.toc { display: none; }
+.toc__head { margin: 0 0 var(--space-xs); color: var(--color-muted); font: 500 var(--text-sm)/1.3 var(--font-display); }
+.toc ol { margin: 0; padding: 0; list-style: none; display: grid; }
+.toc a { display: block; padding: var(--space-2xs) 0; color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: none; }
+@media (hover: hover) { .toc a:hover { color: var(--color-accent-deep); text-decoration: underline; text-underline-offset: 0.2em; } }
+@media (min-width: 64rem) {
+  .about-layout { grid-template-columns: minmax(0, 72ch) minmax(0, 1fr); }
+  .toc { display: block; position: sticky; top: calc(var(--bar-total, var(--bar-h)) + var(--space-lg)); align-self: start; max-width: 18rem; padding-left: var(--space-xl); border-left: var(--rule-hair) solid var(--color-rule); }
+}
+@media (max-width: 40rem) {
+  /* donors: the unusual-mix note sits under the pinned donor ID */
+  .table .sub.flag-note { display: flex; align-items: flex-start; gap: var(--space-2xs); max-width: 9rem; margin-top: var(--space-2xs); color: var(--color-ink); white-space: normal; }
+  .table .sub.flag-note svg { flex: none; height: 1.5em; height: 1lh; color: var(--color-accent-deep); }
+  /* GTEx samples: one labelled block per ovary, the sortable heads as a sort bar */
+  .table.table--restack { display: block; min-width: 0; }
+  .table--restack thead, .table--restack tbody, .table--restack tbody tr { display: block; }
+  .table--restack thead tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+  .table--restack thead tr::before { content: "Sort by"; color: var(--color-muted); font-size: var(--text-sm); }
+  .table-wrap--page .table--restack thead th, .table-wrap--page.is-fit .table--restack thead th { display: block; position: static; padding: 0; border: 0; background: none; box-shadow: none; }
+  .table-wrap--page .table--restack thead th.th-plain, .table-wrap--page.is-fit .table--restack thead th.th-plain { display: none; }
+  .table.table--restack th.num .sort { flex-direction: row; }
+  .table--restack tbody tr { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .table--restack tbody th[scope="row"] { display: block; position: static; padding: 0 0 var(--space-xs); border: 0; background: none; box-shadow: none; }
+  .table--restack tbody td { display: block; position: relative; min-width: 0; max-width: none; padding: var(--space-3xs) 0 var(--space-3xs) calc(7.5rem + var(--space-sm)); border: 0; text-align: left; white-space: normal; }
+  .table.table--restack tbody td { text-align: left; }
+  .table--restack tbody td::before { content: attr(data-label); position: absolute; left: 0; top: var(--space-3xs); width: 7.5rem; color: var(--color-muted); font-weight: 400; text-align: left; }
+  .table--restack tbody tr:hover > * { background: none; }
 }

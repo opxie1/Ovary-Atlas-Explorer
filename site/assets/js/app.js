@@ -263,7 +263,7 @@ function buildStore(manifest, donors) {
   S.features = manifest.gtex.pathology_features;
   S.featureIds = S.features.map(f => f.id);
 }
-const stageLabel = g => (g.id === 'na' ? 'Age n/a' : g.short);
+const stageLabel = g => g.short;
 const stageLong = id => S.ageById.get(id)?.label ?? id;
 const inStudy = d => state.study === 'all' || d.study === state.study;
 const studyShort = id => S.studyById.get(id)?.short ?? id;
@@ -282,7 +282,7 @@ const DEFAULTS = Object.freeze({
   tab: 'overview', study: 'all', gene: 'AMH', lineage: 'granulosa', hormone: 'estradiol',
   sort: 'age', dir: 'asc', q: '', flagged: '0',
   feature: 'all', decade: 'all', review: '0', hq: '', hsort: 'decade', hdir: 'asc',
-  tables: '', top: '15',
+  tables: '', top: '15', hall: '0',
 });
 const NAV_RESET = ['study', 'q', 'flagged', 'feature', 'decade', 'review', 'hq'];
 const SAMPLE_SORTS = ['sample', 'decade', 'z', 'rin', 'ischemic', 'autolysis'];
@@ -309,6 +309,7 @@ function sanitize(st) {
   if (st.decade !== 'all' && !S.decades.includes(st.decade)) st.decade = 'all';
   st.gene = String(st.gene || '').trim().replace(/[^\w.\-@/:]/g, '').slice(0, 40) || DEFAULTS.gene;
   st.top = st.top === '30' ? '30' : '15';
+  st.hall = st.hall === '1' ? '1' : '0';
   return st;
 }
 function writeURL(push) {
@@ -559,7 +560,12 @@ function checkField(id, labelText, key) {
   box.addEventListener('change', () => setState({ [key]: box.checked ? '1' : '0' }));
   return h('label', { class: 'check', for: id }, box, labelText);
 }
-function openGene(sym) { setState({ tab: 'genes', gene: sym }, { push: true }); scrollToPanelTop(); }
+/** After a jump to another view or gene, keyboard focus lands on that view's heading, not the page body. */
+function focusPanelHead() {
+  const head = $(`#panel-${state.tab} h2`);
+  if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+}
+function openGene(sym) { setState({ tab: 'genes', gene: sym }, { push: true }); scrollToPanelTop(); requestAnimationFrame(focusPanelHead); }
 function geneButton(sym) {
   return h('button', { type: 'button', class: 'gene-link', 'data-focus-key': `gene-${sym}`, onclick: () => openGene(sym), 'aria-label': `Open ${sym} in the gene view` }, sym);
 }
@@ -604,7 +610,7 @@ function lifespanLayout(donors, iw) {
   }
   if (wn) {
     bands.push({ x: xn, w: wn });
-    ticks.push({ x: xn + wn / 2, label: wn < 52 ? 'n/a' : 'Age n/a', cls: 't-strong' });
+    ticks.push({ x: xn + wn / 2, label: wn < 100 ? 'n/a' : 'Adult, age n/a', cls: 't-strong' });
   }
   if (wa > 0) {
     const stepYears = wa < 150 ? 20 : 10;
@@ -653,10 +659,10 @@ function profileLegend(donors) {
 }
 
 /* ------------------------------------------------------------------ chart: dot plot (the signature) */
-function gridCells(valueAt, sizeAt) {
+function gridCells(valueAt, sizeAt, keep = inStudy) {
   const grid = new Map();
   S.combos.forEach((c, ci) => {
-    if (c.n < S.minCells || !inStudy(c.donor)) return;
+    if (c.n < S.minCells || !keep(c.donor)) return;
     const k = `${c.lineage}|${c.donor.age_group}`;
     let g = grid.get(k);
     if (!g) grid.set(k, (g = { sv: 0, ss: 0, n: 0, cells: 0, donors: 0, allCells: 0 }));
@@ -683,9 +689,9 @@ function gridCells(valueAt, sizeAt) {
   }
   return { cell, vmax, best };
 }
-function stageColumns({ notes = true, compact = false } = {}) {
+function stageColumns({ notes = true, compact = false, keep = inStudy } = {}) {
   const counts = new Map();
-  for (const d of S.donors) if (inStudy(d)) counts.set(d.age_group, (counts.get(d.age_group) || 0) + 1);
+  for (const d of S.donors) if (keep(d)) counts.set(d.age_group, (counts.get(d.age_group) || 0) + 1);
   return S.ageGroups.map(g => ({ id: g.id, label: compact && g.id === 'na' ? 'n/a' : stageLabel(g), short: g.id === 'na' ? 'n/a' : stageLabel(g), long: g.label, note: notes ? (counts.get(g.id) ? plural(counts.get(g.id), 'donor') : 'no data') : null }));
 }
 function cellTip(row, col, cell, o) {
@@ -700,16 +706,28 @@ function cellTip(row, col, cell, o) {
 function dotPlot(host, o) {
   const avail = Math.max(Math.floor(host.clientWidth), 260);
   const compact = Boolean(o.compact) || avail < 540;
-  const labelW = compact ? 88 : 128;
+  const labelW = compact ? 76 : 128;
   const minCol = compact ? 34 : 68;
-  const colW = Math.max(minCol, Math.floor((avail - labelW) / o.cols.length));
-  const W = labelW + colW * o.cols.length;
+  /* Columns stop growing at 96px, so one lineage reads across its life stages at a glance. */
+  const maxCol = compact ? 64 : 96;
+  const naIdx = o.cols.findIndex(c => c.id === 'na');
+  const gap = naIdx >= 0 ? (compact ? 4 : 12) : 0;
+  const side = Boolean(o.legend) && !compact && avail >= 1000;
+  const plotAvail = side ? avail - 288 : avail;
+  const colW = Math.min(maxCol, Math.max(minCol, Math.floor((plotAvail - labelW - gap) / o.cols.length)));
+  const colX = j => labelW + colW * j + (naIdx >= 0 && j >= naIdx ? gap : 0);
+  /* room for the "Adult, age n/a" head when it runs past a narrow last column */
+  const tail = !compact && naIdx === o.cols.length - 1 ? Math.max(0, Math.ceil(50 - colW / 2)) : 0;
+  const plotW = labelW + colW * o.cols.length + gap;
+  const W = plotW + tail;
   const headH = compact ? 26 : 46, rowH = compact ? 30 : 38;
   const H = headH + rowH * o.rows.length + 2;
   const rMax = dotRadiusMax(colW, rowH);
   const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+  /* Donors with no recorded age are not an age group: their column sits apart on a grey band, as on the lifespan charts. */
+  if (naIdx >= 0) svg.append(sv('rect', { class: 'band', x: colX(naIdx), y: 0, width: colW, height: H, rx: 4 }));
   o.cols.forEach((c, j) => {
-    const cx = labelW + colW * (j + 0.5);
+    const cx = colX(j) + colW / 2;
     svg.append(sv('text', { x: cx, y: compact ? 15 : 17, 'text-anchor': 'middle', class: compact ? 't-strong t-xs' : 't-strong', text: compact ? (c.short || c.label) : c.label }));
     if (!compact && c.note) svg.append(sv('text', { x: cx, y: 34, 'text-anchor': 'middle', class: 't-muted', text: c.note }));
   });
@@ -717,32 +735,35 @@ function dotPlot(host, o) {
   o.rows.forEach((r, i) => {
     const y0 = headH + i * rowH, cy = y0 + rowH / 2;
     const selected = o.selected === r.id;
-    if (selected) svg.append(sv('rect', { class: 'row-band', x: 0, y: y0 + 1, width: W, height: rowH - 2, rx: 4 }));
-    else if (i > 0) svg.append(sv('line', { class: 'grid-line', x1: 0, x2: W, y1: y0, y2: y0 }));
-    svg.append(sv('text', { x: 8, y: cy + 4.5, class: `t-label${compact ? ' t-label--sm' : ''}${selected ? ' is-selected' : ''}`, text: r.label }));
+    if (selected) svg.append(sv('rect', { class: 'row-band', x: 0, y: y0 + 1, width: plotW, height: rowH - 2, rx: 4 }));
+    else if (i > 0) svg.append(sv('line', { class: 'grid-line', x1: 0, x2: plotW, y1: y0, y2: y0 }));
+    svg.append(sv('text', { x: compact ? 4 : 8, y: cy + 4.5, class: `t-label${compact ? ' t-label--sm' : ''}${selected ? ' is-selected' : ''}`, text: r.label }));
     if (o.onSelect) {
       const hit = sv('rect', { class: 'hit', x: 0, y: y0, width: labelW - 4, height: rowH });
       hit.addEventListener('click', () => o.onSelect(r.id));
       svg.append(hit);
     }
     o.cols.forEach((c, j) => {
-      const cx = labelW + colW * (j + 0.5);
+      const cx = colX(j) + colW / 2;
       const cell = o.cell(r.id, c.id);
       let rr = 6;
       if (cell.status !== 'ok') {
         svg.append(sv('line', { class: 'nodata', x1: cx - 5, x2: cx + 5, y1: cy, y2: cy }));
       } else if (cell.size > 0) {
-        rr = Math.max(2, Math.sqrt(Math.min(cell.size, 1)) * rMax);
+        rr = Math.max(3, Math.sqrt(Math.min(cell.size, 1)) * rMax);
         svg.append(sv('circle', { class: `dotplot-dot ${seqClass(cell.value / o.vmax)}`, cx, cy, r: rr }));
       } else {
-        svg.append(sv('circle', { class: 'dot-zero', cx, cy, r: 1.75 }));
+        svg.append(sv('circle', { class: 'dot-zero', cx, cy, r: 2.5 }));
       }
       const tip = cellTip(r, c, cell, o);
       marks.push({ x: cx, y: cy, r: Math.max(rr, 8), ring: Math.max(rr, 6), row: i, col: j, rowId: r.id, tip, say: tipText(tip) });
     });
   });
   const wrap = h('div', { class: 'chart-scroll' }, svg);
-  host.replaceChildren(wrap);
+  if (o.legend && side) {
+    o.legend.classList.add('legend--side');
+    host.replaceChildren(h('div', { class: 'dot-layout' }, wrap, o.legend));
+  } else host.replaceChildren(...(o.legend ? [o.legend, wrap] : [wrap]));
   return interactive(svg, marks, { key: o.key, label: o.label, grid: true, onSelect: o.onSelect ? mk => o.onSelect(mk.rowId) : null });
 }
 const dotRadiusMax = (colW, rowH) => Math.max(4, Math.min(colW, rowH) / 2 - 3);
@@ -760,9 +781,13 @@ function dotLegend({ vmax, fmtValue, valueName, sizeName, compact = false }) {
   const swW = 22, swH = 12;
   const swatches = sv('svg', { class: 'chart', width: swW * 5 + 8, height: swH, viewBox: `0 0 ${swW * 5 + 8} ${swH}`, 'aria-hidden': 'true' },
     [1, 2, 3, 4, 5].map(i => sv('rect', { class: `legend-step seq-${i}`, x: (i - 1) * (swW + 2), y: 0, width: swW, height: swH, rx: 2 })));
+  const zeroKey = sv('svg', { class: 'chart', width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' }, sv('circle', { class: 'dot-zero', cx: 6, cy: 6, r: 2.5 }));
+  const noneKey = sv('svg', { class: 'chart', width: 14, height: 12, viewBox: '0 0 14 12', 'aria-hidden': 'true' }, sv('line', { class: 'nodata', x1: 2, x2: 12, y1: 6, y2: 6 }));
   return h('div', { class: 'legend', role: 'note' },
     h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, sizeName), sizeSvg, h('span', { class: 'visually-hidden' }, `Circles show ${sizeLabels}.`), h('span', { 'aria-hidden': 'true', class: 'legend__ticks' }, sizeLabels)),
-    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, valueName), h('span', { class: 'legend__end' }, '0'), swatches, h('span', { class: 'legend__end' }, fmtValue(vmax)), h('span', { class: 'visually-hidden' }, ` Darker blue means higher, in five equal steps from 0 to ${fmtValue(vmax)}.`)));
+    h('span', { class: 'legend__item' }, h('span', { class: 'legend__label' }, valueName), h('span', { class: 'legend__end' }, '0'), swatches, h('span', { class: 'legend__end' }, fmtValue(vmax)), h('span', { class: 'visually-hidden' }, ` Darker blue means higher, in five equal steps from 0 to ${fmtValue(vmax)}.`)),
+    h('span', { class: 'legend__item' }, zeroKey, 'Not detected'),
+    h('span', { class: 'legend__item' }, noneKey, 'No data'));
 }
 function gridTable(rows, cols, cell, o) {
   const body = [];
@@ -815,7 +840,7 @@ const tpmTickLabel = t => (t >= 1000 ? `${fmtInt(t / 1000)}k` : String(t));
 function decadeSwarm(host, o) {
   const W = Math.max(Math.floor(host.clientWidth), 280);
   const H = o.height || 280;
-  const m = { l: 52, r: 10, t: 16, b: 44 };
+  const m = { l: 52, r: 10, t: o.yTitle ? 32 : 16, b: 44 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const bw = iw / o.decades.length;
   const y = v => m.t + ih - ((v - o.y0) / (o.y1 - o.y0)) * ih;
@@ -824,7 +849,7 @@ function decadeSwarm(host, o) {
     svg.append(sv('line', { class: 'grid-line', x1: m.l, x2: W - m.r, y1: y(t.v), y2: y(t.v) }));
     svg.append(sv('text', { x: m.l - 8, y: y(t.v) + 4, 'text-anchor': 'end', class: 't-muted', text: t.label }));
   }
-  if (o.yTitle) svg.append(sv('text', { x: m.l - 8, y: m.t - 5, 'text-anchor': 'end', class: 't-muted', text: o.yTitle }));
+  if (o.yTitle) svg.append(sv('text', { x: 0, y: 14, class: 't-muted', text: o.yTitle }));
   const r = W < 420 ? 3.5 : 4;
   const marks = [];
   o.decades.forEach((dec, j) => {
@@ -847,7 +872,7 @@ function decadeSwarm(host, o) {
   if (o.ref) {
     const ry = y(o.ref.v);
     svg.append(sv('line', { class: 'ref-line', x1: m.l, x2: W - m.r, y1: ry, y2: ry }));
-    svg.append(sv('text', { x: W - m.r, y: ry - 6, 'text-anchor': 'end', class: 't-muted', text: o.ref.label }));
+    svg.append(sv('text', { x: W - m.r, y: ry - 6, 'text-anchor': 'end', class: 't-muted ref-label', text: o.ref.label }));
   }
   marks.sort((a, b) => a.x - b.x || a.y - b.y);
   host.replaceChildren(svg);
@@ -875,8 +900,42 @@ VIEWS.overview = {
     region('stats')?.removeAttribute('aria-busy');
     paint(region('coverage'), renderCoverage);
     paint(region('studies'), renderStudies);
+    return renderOverviewGene();
   },
 };
+const OVERVIEW_GENE = 'AMH';
+let overviewToken = 0;
+/** The signature on the first screen: one gene by lineage and life stage, across every study. */
+async function renderOverviewGene() {
+  const reg = region('ovdot');
+  if (!reg) return;
+  const token = ++overviewToken;
+  if (!geneCache.has(OVERVIEW_GENE)) setLoading(reg, 'chart');
+  let g;
+  try { g = await getGene(OVERVIEW_GENE); } catch (err) {
+    if (token === overviewToken) setError(reg, 'the gene data', err, () => renderOverviewGene());
+    return;
+  }
+  if (token !== overviewToken || state.tab !== 'overview') return;
+  if (!g) return setEmpty(reg, `${OVERVIEW_GENE} is not in this preview`, 'Search any gene in the Genes view.', { label: 'Open Genes', run: () => setState({ tab: 'genes' }, { push: true }) });
+  const all = () => true;
+  const grid = gridCells(ci => g.mean[ci], ci => g.frac[ci], all);
+  const rows = S.lineages.map(l => ({ id: l.id, label: l.label }));
+  const cols = stageColumns({ keep: all });
+  const vmax = grid.vmax > 0 ? grid.vmax : 1;
+  const opts = { fmtValue: v => fmtNum(v), valueName: 'average expression', sizeName: 'of cells express it', what: g.s };
+  cardActions('ovdot', { csv: () => gridCSV(`ovary-atlas-${g.s}-by-lineage.csv`, rows, cols, grid.cell, 'mean_log1p_cp10k', 'fraction_expressing') });
+  paint(reg, () => {
+    if (tableOn('ovdot')) return reg.replaceChildren(gridTable(rows, cols, grid.cell, { ...opts, caption: `${g.s} by lineage and life stage, all studies`, valueHead: 'Average expression', sizeHead: 'Share expressing' }));
+    const host = h('div', { class: 'chart' });
+    reg.replaceChildren(host);
+    dotPlot(host, {
+      legend: dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Average expression', sizeName: 'Share of cells' }),
+      key: 'ovdot', label: `${g.s} expression by lineage and life stage, all studies`, rows, cols, cell: grid.cell, vmax, ...opts,
+      onSelect: id => { setState({ tab: 'genes', gene: g.s, lineage: id }, { push: true }); scrollToPanelTop(); requestAnimationFrame(focusPanelHead); },
+    });
+  });
+}
 function renderCoverage() {
   const groups = S.ageGroups;
   const rows = [
@@ -886,15 +945,18 @@ function renderCoverage() {
   ];
   const table = h('table', { class: 'coverage' },
     h('caption', { class: 'visually-hidden' }, 'Donors and samples in each life stage'),
-    h('thead', null, h('tr', null, h('td'), groups.map(g => h('th', { scope: 'col' }, g.id === 'na' ? [h('span', { class: 'when-wide' }, g.short), h('span', { class: 'when-narrow' }, 'n/a')] : g.short)))),
+    h('thead', null, h('tr', null, h('td'), groups.map(g => h('th', { scope: 'col', class: g.id === 'na' ? 'col-na' : null }, g.id === 'na' ? [h('span', { class: 'when-wide' }, g.short), h('span', { class: 'when-narrow' }, 'n/a')] : g.short)))),
     h('tbody', null, rows.map(r => {
       const counts = groups.map(g => S.manifest.coverage?.[r.key]?.[g.id] ?? 0);
       const max = Math.max(...counts, 1);
       return h('tr', null,
         h('th', { scope: 'row' }, r.label, h('span', null, r.sub)),
-        counts.map(n => (n
-          ? h('td', { class: `fill-${Math.min(5, Math.max(1, Math.ceil((n / max) * 5)))}` }, fmtInt(n))
-          : h('td', { class: 'is-empty' }, h('span', { 'aria-hidden': 'true' }, '0'), h('span', { class: 'visually-hidden' }, 'None')))));
+        counts.map((n, j) => {
+          const na = groups[j].id === 'na' ? ' col-na' : '';
+          return n
+            ? h('td', { class: `fill-${Math.min(5, Math.max(1, Math.ceil((n / max) * 5)))}${na}` }, fmtInt(n))
+            : h('td', { class: `is-empty${na}` }, h('span', { 'aria-hidden': 'true' }, '0'), h('span', { class: 'visually-hidden' }, 'None'));
+        }));
     })));
   region('coverage').replaceChildren(h('div', { class: 'table-wrap' }, table),
     h('p', { class: 'chart-note' }, 'Single-cell rows count donors, and the GTEx row counts ovaries. GTEx gives age only by decade, so each ovary sits in the stage its decade falls in. Shading is relative within each row.'));
@@ -902,31 +964,37 @@ function renderCoverage() {
 function renderStudies() {
   const m = S.manifest;
   const stages = ids => ids.map(id => S.ageById.get(id)?.short ?? id).join(', ');
+  const assays = list => list.map((a, i) => [i ? ', ' : '', h('span', { class: 'nowrap' }, a)]);
   const rows = S.studies.map(st => h('tr', null,
     h('th', { scope: 'row' }, h('span', { class: 'study-name' }, st.short), h('span', { class: 'sub' }, st.title)),
-    h('td', null, st.design),
-    h('td', { class: 'num' }, fmtInt(st.n_donors)),
-    h('td', { class: 'num' }, `${fmtInt(st.n_cells)} ${st.profile === 'nuclei' ? 'nuclei' : 'cells'}`),
-    h('td', null, stages(st.age_groups)),
-    h('td', null, st.assays.join(', ')),
-    h('td', null, h('span', { class: 'links' },
+    h('td', { 'data-label': 'Design' }, st.design),
+    h('td', { class: 'num', 'data-label': 'Donors' }, fmtInt(st.n_donors)),
+    h('td', { class: 'num', 'data-label': 'Profiled' }, `${fmtInt(st.n_cells)} ${st.profile === 'nuclei' ? 'nuclei' : 'cells'}`),
+    h('td', { 'data-label': 'Life stages' }, stages(st.age_groups)),
+    h('td', { 'data-label': 'Assay' }, assays(st.assays)),
+    h('td', { 'data-label': 'Links' }, h('span', { class: 'links' },
       st.doi ? h('a', { href: `https://doi.org/${st.doi}`, rel: 'noopener', target: '_blank' }, 'Paper') : null,
       st.url ? h('a', { href: st.url, rel: 'noopener', target: '_blank' }, 'Data') : null))));
   const g = m.gtex;
   rows.push(h('tr', null,
     h('th', { scope: 'row' }, h('span', { class: 'study-name' }, g.label), h('span', { class: 'sub' }, 'Genotype-Tissue Expression project, ovary')),
-    h('td', null, 'Bulk RNA and pathology notes from deceased donors'),
-    h('td', { class: 'num' }, fmtInt(m.totals.gtex_donors)),
-    h('td', { class: 'num' }, `${fmtInt(m.totals.gtex_samples)} ovaries`),
-    h('td', null, `${decadeLabel(S.decades[0]).split('–')[0]} to ${decadeLabel(S.decades[S.decades.length - 1]).split('–')[1]} years`),
-    h('td', null, 'RNA-seq'),
-    h('td', null, h('span', { class: 'links' },
+    h('td', { 'data-label': 'Design' }, 'Bulk RNA and pathology notes from deceased donors'),
+    h('td', { class: 'num', 'data-label': 'Donors' }, fmtInt(m.totals.gtex_donors)),
+    h('td', { class: 'num', 'data-label': 'Profiled' }, `${fmtInt(m.totals.gtex_samples)} ovaries`),
+    h('td', { 'data-label': 'Life stages' }, `${decadeLabel(S.decades[0]).split('–')[0]} to ${decadeLabel(S.decades[S.decades.length - 1]).split('–')[1]} years`),
+    h('td', { 'data-label': 'Assay' }, 'RNA-seq'),
+    h('td', { 'data-label': 'Links' }, h('span', { class: 'links' },
       h('a', { href: `https://doi.org/${g.doi}`, rel: 'noopener', target: '_blank' }, 'Paper'),
       h('a', { href: g.url, rel: 'noopener', target: '_blank' }, 'Data')))));
-  region('studies').replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned table--studies' },
+  /* Explicit roles keep the table readable to assistive technology when phones restack it as blocks. */
+  for (const tr of rows) {
+    tr.setAttribute('role', 'row');
+    for (const c of tr.children) c.setAttribute('role', c.tagName === 'TH' ? 'rowheader' : 'cell');
+  }
+  region('studies').replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned table--studies', role: 'table' },
     h('caption', { class: 'visually-hidden' }, 'Studies in this preview'),
-    h('thead', null, h('tr', null, ['Study', 'Design', 'Donors', 'Profiled', 'Life stages', 'Assay', 'Links'].map((t, i) => h('th', { scope: 'col', class: i === 2 || i === 3 ? 'num' : null }, t)))),
-    h('tbody', null, rows))));
+    h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ['Study', 'Design', 'Donors', 'Profiled', 'Life stages', 'Assay', 'Links'].map((t, i) => h('th', { scope: 'col', role: 'columnheader', class: i === 2 || i === 3 ? 'num' : null }, t)))),
+    h('tbody', { role: 'rowgroup' }, rows))));
 }
 
 /* ------------------------------------------------------------------ Cell types */
@@ -1016,20 +1084,20 @@ function renderRank(donors) {
   const rows = S.lineages.map(l => ({ l, st: stats.get(l.id), my: median(young.map(d => shareOf(d, l.id))), mo: median(old.map(d => shareOf(d, l.id))) }));
   rows.sort((a, b) => (Number.isFinite(b.st.rho) ? Math.abs(b.st.rho) : -1) - (Number.isFinite(a.st.rho) ? Math.abs(a.st.rho) : -1));
   const g12 = S.ageById.get('12-39')?.short ?? '12–39', g50 = S.ageById.get('50plus')?.short ?? '≥50';
-  reg.replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned' },
+  reg.replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned table--tight' },
     h('caption', { class: 'visually-hidden' }, 'Lineages ranked by the strength of their correlation with age'),
     h('thead', null, h('tr', null,
-      h('th', { scope: 'col' }, 'Lineage'), h('th', { scope: 'col' }, 'Trend with age'), h('th', { scope: 'col', class: 'num' }, 'Spearman ρ'), h('th', { scope: 'col', class: 'num' }, 'p'), h('th', { scope: 'col', class: 'num' }, 'Donors'),
-      h('th', { scope: 'col', class: 'num' }, `Median share, ${g12}`), h('th', { scope: 'col', class: 'num' }, `Median share, ${g50}`))),
+      h('th', { scope: 'col' }, 'Lineage'), h('th', { scope: 'col', class: 'col-wide' }, 'Trend with age'), h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Spearman ρ'), h('span', { class: 'when-narrow' }, 'ρ')), h('th', { scope: 'col', class: 'num' }, 'p'), h('th', { scope: 'col', class: 'num col-wide' }, 'Donors'),
+      h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Median share, '), h('span', { class: 'when-narrow visually-hidden' }, 'Median share, '), g12), h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Median share, '), h('span', { class: 'when-narrow visually-hidden' }, 'Median share, '), g50))),
     h('tbody', null, rows.map(({ l, st, my, mo }) => h('tr', null,
-      h('th', { scope: 'row' }, l.label),
-      h('td', null, trendWord(st)),
+      h('th', { scope: 'row' }, l.label, h('span', { class: 'sub when-narrow' }, trendWord(st))),
+      h('td', { class: 'col-wide' }, trendWord(st)),
       h('td', { class: 'num' }, fmtNum(st.rho)),
       h('td', { class: 'num' }, fmtP(st.p)),
-      h('td', { class: 'num' }, fmtInt(st.n)),
+      h('td', { class: 'num col-wide' }, fmtInt(st.n)),
       h('td', { class: 'num' }, fmtPct(my)),
       h('td', { class: 'num' }, fmtPct(mo))))))),
-  h('p', { class: 'chart-note' }, `Medians use ${plural(young.length, 'donor')} aged 12 to 39 and ${plural(old.length, 'donor')} aged 50 or over in this selection.`));
+  h('p', { class: 'chart-note' }, `ρ and p come from ${plural(adults.length, 'donor')} with a recorded adult age. Medians use ${plural(young.length, 'donor')} aged 12 to 39 and ${plural(old.length, 'donor')} aged 50 or over in this selection.`));
 }
 
 /* ------------------------------------------------------------------ Genes */
@@ -1212,8 +1280,9 @@ function renderGeneDot(g, grid) {
       return setEmpty(reg, `${g.s} is not detected in any lineage here`, state.study === 'all' ? 'No donor group with at least 10 cells shows reads of this gene. Try a gene from the featured list.' : 'This study shows no reads of this gene. Other studies may.', state.study === 'all' ? { label: 'Open AMH', run: () => openGene('AMH') } : { label: 'Show all studies', run: () => setState({ study: 'all' }) });
     }
     const host = h('div', { class: 'chart' });
-    reg.replaceChildren(dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Average expression', sizeName: 'Share of cells' }), host);
+    reg.replaceChildren(host);
     dotPlot(host, {
+      legend: dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Average expression', sizeName: 'Share of cells' }),
       key: 'dot', label: `${g.s} expression by lineage and life stage`, rows, cols, cell: grid.cell, vmax, ...opts,
       selected: state.lineage, onSelect: id => { setState({ lineage: id }); announce(`Showing each donor’s ${S.lineageById.get(id).label.toLowerCase()} below`); },
     });
@@ -1302,7 +1371,7 @@ function renderGeneBulk(g) {
     const host = h('div', { class: 'chart' });
     reg.replaceChildren(host);
     const vmax = Math.max(...pts.map(p => p.v), 1);
-    const ih = 280 - 16 - 44;
+    const ih = 280 - 32 - 44;
     decadeSwarm(host, { key: 'bulk', label: `${g.s} in GTEx ovaries by age decade`, decades: S.decades, points: pts, y0: 0, y1: vmax * 1.04, ticks: tpmTicks(vmax * 1.04, ih), yTitle: 'TPM', medians: true, height: 280 });
   });
 }
@@ -1313,12 +1382,12 @@ function renderAgeGenes() {
     const n = state.top === '30' ? 30 : 15;
     const cap = $('[data-caption="age"]');
     if (cap) cap.textContent = `Spearman correlation with age across ${fmtInt(ag.n_samples)} GTEx ovaries. ${fmtInt(ag.n_significant)} of ${fmtInt(ag.n_tested)} genes with a median above 1 TPM change at FDR below 0.05. Select a gene to open it.`;
-    const table = (title, list, id) => h('div', null, h('h4', { id }, title), h('div', { class: 'table-wrap' }, h('table', { class: 'table', 'aria-labelledby': id },
-      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Gene'), h('th', { scope: 'col', class: 'num' }, 'ρ'), h('th', { scope: 'col', class: 'num' }, 'FDR'), h('th', { scope: 'col', class: 'num' }, 'Median TPM'))),
+    const table = (title, list, id) => h('div', null, h('h4', { id }, title), h('div', { class: 'table-wrap' }, h('table', { class: 'table table--genes', 'aria-labelledby': id },
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Gene'), h('th', { scope: 'col', class: 'num' }, 'ρ'), h('th', { scope: 'col', class: 'num' }, 'FDR'), h('th', { scope: 'col', class: 'num' }, h('span', { class: 'when-wide' }, 'Median TPM'), h('span', { class: 'when-narrow' }, h('span', { class: 'visually-hidden' }, 'Median '), 'TPM')))),
       h('tbody', null, list.slice(0, n).map(r => h('tr', null, h('th', { scope: 'row' }, geneButton(r.s)), h('td', { class: 'num' }, fmtNum(r.rho)), h('td', { class: 'num' }, fmtSci(r.q)), h('td', { class: 'num' }, fmtTPM(r.tpm))))))));
     paint(reg, () => reg.replaceChildren(
       h('div', { class: 'split' }, table('Higher in older ovaries', ag.up, 'age-up'), table('Lower in older ovaries', ag.down, 'age-down')),
-      h('div', { class: 'more' }, h('button', { type: 'button', class: 'key key--small', 'data-focus-key': 'age-top', 'aria-pressed': String(n === 30), onclick: () => setState({ top: n === 30 ? '15' : '30' }) }, n === 30 ? 'Show top 15' : 'Show top 30'))));
+      h('div', { class: 'more' }, h('button', { type: 'button', class: 'key key--small', 'data-focus-key': 'age-top', onclick: () => setState({ top: n === 30 ? '15' : '30' }) }, n === 30 ? 'Show top 15' : 'Show top 30'))));
   }).catch(err => setError(reg, 'the age trend table', err, () => renderAgeGenes()));
 }
 
@@ -1391,12 +1460,20 @@ function renderMake(hz, scores) {
     if (tableOn('make')) return reg.replaceChildren(gridTable(rows, cols, grid.cell, { ...opts, caption: `${hz.name} producer score by lineage and life stage`, valueHead: 'Producer score', sizeHead: multi ? 'Share with every enzyme' : 'Share expressing' }));
     if (!grid.best) return setEmpty(reg, `No lineage here carries every enzyme for ${lowerFirst(hz.name)}`, 'At least one enzyme was not detected in any group with 10 or more cells.', state.study === 'all' ? null : { label: 'Show all studies', run: () => setState({ study: 'all' }) });
     const host = h('div', { class: 'chart' });
-    reg.replaceChildren(dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Producer score', sizeName: multi ? 'Share with every enzyme' : 'Share of cells' }), host);
-    dotPlot(host, { key: 'make', label: `${hz.name} producer score by lineage and life stage`, rows, cols, cell: grid.cell, vmax, ...opts });
+    reg.replaceChildren(host);
+    dotPlot(host, { key: 'make', label: `${hz.name} producer score by lineage and life stage`, rows, cols, cell: grid.cell, vmax, ...opts, legend: dotLegend({ vmax, fmtValue: v => fmtNum(v), valueName: 'Producer score', sizeName: multi ? 'Share with every enzyme' : 'Share of cells' }) });
   });
 }
 function renderReceptors(hz, receptors, genes) {
-  cardActions('hear', { table: true });
+  cardActions('hear', { csv: receptors.length ? () => downloadCSV(`ovary-atlas-${hz.id}-receptors.csv`, ['gene', 'lineage', 'life_stage', 'mean_log1p_cp10k', 'fraction_expressing', 'donors', 'cells', 'status'], receptors.flatMap((sym, i) => {
+    const g = genes[i];
+    if (!g) return [];
+    const grid = gridCells(ci => g.mean[ci], ci => g.frac[ci]);
+    return S.lineages.flatMap(l => S.ageGroups.map(a => {
+      const x = grid.cell(l.id, a.id);
+      return [sym, l.id, a.id, x.status === 'ok' ? round(x.value) : '', x.status === 'ok' ? round(x.size) : '', x.status === 'none' ? 0 : x.donors, x.status === 'none' ? 0 : x.cells, x.status];
+    }));
+  })) : null });
   paint(region('hear'), () => {
     const reg = region('hear');
     if (!receptors.length) return setEmpty(reg, 'No receptors listed', 'This hormone has no receptor genes in the data build.', null);
@@ -1462,21 +1539,23 @@ function donorRows() {
     return c * dir || ageKey(a) - ageKey(b) || a.label.localeCompare(b.label, 'en', { numeric: true });
   });
 }
-function sortHead(label, key, { num = false, view = 'donors' } = {}) {
+function sortHead(label, key, { num = false, view = 'donors', cls = '' } = {}) {
   const sKey = view === 'donors' ? 'sort' : 'hsort', dKey = view === 'donors' ? 'dir' : 'hdir';
   const active = state[sKey] === key;
-  const th = h('th', { scope: 'col', class: num ? 'num' : null, 'aria-sort': active ? (state[dKey] === 'desc' ? 'descending' : 'ascending') : null },
+  const th = h('th', { scope: 'col', class: [num ? 'num' : '', cls].filter(Boolean).join(' ') || null, 'aria-sort': active ? (state[dKey] === 'desc' ? 'descending' : 'ascending') : null },
     h('button', { type: 'button', class: 'sort', 'data-focus-key': `${view}-sort-${key}`, onclick: () => setState({ [sKey]: key, [dKey]: active && state[dKey] === 'asc' ? 'desc' : active ? 'asc' : (num ? 'desc' : 'asc') }) }, label));
   return th;
 }
+function flagText(d) {
+  const dev = d.deviation || {};
+  const lin = S.lineageById.get(dev.lineage)?.label ?? dev.lineage;
+  return `Unusual: ${String(lin).toLowerCase()} ${fmtNum(dev.share, 1)}%, study median ${fmtNum(dev.study_median, 1)}%`;
+}
 function mixCell(d) {
   const dev = d.deviation || {};
-  if (!dev.assessed) return h('td', { class: 'muted mix' }, `Not judged: ${dev.reason ? dev.reason.charAt(0).toLowerCase() + dev.reason.slice(1) : 'not enough data'}`);
-  const lin = S.lineageById.get(dev.lineage)?.label ?? dev.lineage;
-  if (dev.flag) {
-    return h('td', { class: 'mix' }, h('span', { class: 'cell-flag' }, icon('flag'), h('span', null, `Unusual: ${lin.toLowerCase()} ${fmtNum(dev.share, 1)}%, study median ${fmtNum(dev.study_median, 1)}%`)));
-  }
-  return h('td', { class: 'muted mix' }, 'Typical for its study');
+  if (!dev.assessed) return h('td', { class: 'muted mix col-wide' }, `Not judged: ${dev.reason ? dev.reason.charAt(0).toLowerCase() + dev.reason.slice(1) : 'not enough data'}`);
+  if (dev.flag) return h('td', { class: 'mix col-wide' }, h('span', { class: 'cell-flag' }, icon('flag'), h('span', null, flagText(d))));
+  return h('td', { class: 'muted mix col-wide' }, 'Typical for its study');
 }
 function ageCell(d) {
   if (d.age_years != null) return h('td', { class: 'nowrap' }, `${d.age_years} years`);
@@ -1484,7 +1563,7 @@ function ageCell(d) {
     const cs = /Carnegie stage (\d+)/.exec(d.age_detail || '');
     return h('td', { class: 'nowrap' }, `${d.age_weeks} weeks`, h('span', { class: 'sub' }, cs ? `Carnegie stage ${cs[1]}` : 'Post-fertilization'));
   }
-  return h('td', { class: 'nowrap' }, h('span', { class: 'muted' }, 'Not reported'), h('span', { class: 'sub' }, d.age_group === 'na' ? 'Adult' : ''));
+  return h('td', { class: 'nowrap' }, h('span', { class: 'muted' }, d.age_group === 'na' ? 'Adult, age n/a' : 'Not reported'));
 }
 function renderDonorTable(rows) {
   const reg = region('donors');
@@ -1500,11 +1579,11 @@ function renderDonorTable(rows) {
       h('caption', { class: 'visually-hidden' }, 'Donors and the share of their cells in each lineage'),
       h('thead', null, h('tr', null,
         sortHead('Donor', 'donor'), sortHead('Age', 'age'), sortHead('Assay', 'assay'), sortHead('Cells', 'cells', { num: true }),
-        S.lineages.map(l => sortHead(l.label, l.id, { num: true })), sortHead('Mix of cells', 'mix'))),
+        S.lineages.map(l => sortHead(l.label, l.id, { num: true })), sortHead('Mix of cells', 'mix', { cls: 'col-wide' }))),
       h('tbody', null, rows.map(d => {
         const dev = d.deviation || {};
         return h('tr', null,
-          h('th', { scope: 'row' }, h('span', { class: 'mono-id' }, d.label), h('span', { class: 'sub' }, studyShort(d.study))),
+          h('th', { scope: 'row' }, h('span', { class: 'mono-id' }, d.label), h('span', { class: 'sub' }, studyShort(d.study)), dev.flag ? h('span', { class: 'sub flag-note' }, icon('flag'), h('span', null, flagText(d))) : null),
           ageCell(d),
           h('td', { class: 'nowrap' }, d.assay, h('span', { class: 'sub' }, d.profile === 'nuclei' ? 'Nuclei' : 'Whole cells')),
           h('td', { class: 'num' }, fmtInt(d.n_cells)),
@@ -1514,7 +1593,7 @@ function renderDonorTable(rows) {
 }
 function donorsCSV(rows) {
   downloadCSV('ovary-atlas-donors.csv',
-    ['donor_id', 'study', 'label', 'age_years', 'age_weeks', 'life_stage', 'age_detail', 'profile', 'assay', 'n_cells', ...S.lineages.map(l => `n_${l.id}`), ...S.lineages.map(l => `share_${l.id}`), 'mix_assessed', 'mix_flag', 'mix_lineage', 'mix_robust_z', 'mix_share_pct', 'mix_study_median_pct', 'mix_note'],
+    ['donor_id', 'study', 'label', 'age_years', 'age_weeks', 'life_stage', 'age_detail', 'profile', 'assay', 'n_cells', ...S.lineages.map(l => `n_${l.id}`), ...S.lineages.map(l => `share_${l.id}`), 'mix_assessed', 'mix_flag', 'mix_lineage', 'mix_median_based_z', 'mix_share_pct', 'mix_study_median_pct', 'mix_note'],
     rows.map(d => {
       const dev = d.deviation || {};
       return [d.id, d.study, d.label, d.age_years ?? '', d.age_weeks ?? '', d.age_group, d.age_detail, d.profile, d.assay, d.n_cells,
@@ -1639,7 +1718,7 @@ function renderSteroid() {
   const recs = S.gtex.filter(r => Number.isFinite(r.steroid_z));
   const flagged = recs.filter(r => r.steroid_high);
   const cap = $('[data-caption="ster"]');
-  if (cap) cap.textContent = `Each ovary’s average level of ${S.manifest.gtex.steroidogenic_genes.length} steroid-making genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based z-score against ovaries of similar age. ${plural(flagged.length, 'ovary', 'ovaries')} at 3 or above ${flagged.length === 1 ? 'is' : 'are'} flagged for review.`;
+  if (cap) cap.replaceChildren(`Each ovary’s average level of ${S.manifest.gtex.steroidogenic_genes.length} steroid-making genes (${S.manifest.gtex.steroidogenic_genes.join(', ')}), as a median-based `, h('span', { class: 'nowrap' }, 'z-score'), ` against ovaries of similar age. ${plural(flagged.length, 'ovary', 'ovaries')} at 3 or above ${flagged.length === 1 ? 'is' : 'are'} flagged for review.`);
   if (tableOn('ster')) {
     const sorted = [...recs].sort((a, b) => b.steroid_z - a.steroid_z).slice(0, 25);
     return reg.replaceChildren(h('p', { class: 'chart-note' }, 'The 25 highest scores. The sample table below lists every ovary.'), h('div', { class: 'table-wrap' }, h('table', { class: 'table table--pinned' },
@@ -1689,22 +1768,29 @@ function renderSamples(rows) {
     return setEmpty(reg, 'No ovaries match these filters', 'Try another finding, a wider age range or a shorter search.', { label: 'Clear filters', run: () => setState({ feature: 'all', decade: 'all', review: '0', hq: '' }) });
   }
   const findings = r => S.features.filter(f => r.flags?.[f.id]).map(f => f.label);
+  const LIMIT = 25;
+  const all = state.hall === '1' || rows.length <= LIMIT + 5;
+  const shown = all ? rows : rows.slice(0, LIMIT);
+  const more = rows.length > LIMIT + 5
+    ? h('div', { class: 'more' }, h('button', { type: 'button', class: 'key key--small', 'data-focus-key': 'samples-all', onclick: () => setState({ hall: all ? '0' : '1' }) }, all ? `Show the first ${LIMIT}` : `Show all ${fmtInt(rows.length)}`))
+    : null;
   reg.replaceChildren(
-    h('p', { class: 'table-count', 'aria-live': 'polite' }, `Showing ${fmtInt(rows.length)} of ${plural(S.gtex.length, 'ovary', 'ovaries')}`),
-    h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned table--wide table--flush' },
+    h('p', { class: 'table-count', 'aria-live': 'polite' }, rows.length === S.gtex.length ? `Showing ${fmtInt(shown.length)} of ${plural(S.gtex.length, 'ovary', 'ovaries')}` : `Showing ${fmtInt(shown.length)} of ${fmtInt(rows.length)} matching ovaries (${fmtInt(S.gtex.length)} in all)`),
+    h('div', { class: 'table-wrap table-wrap--page' }, h('table', { class: 'table table--pinned table--wide table--flush table--restack' },
       h('caption', { class: 'visually-hidden' }, 'GTEx ovaries with slide findings, steroid-gene score and sample quality'),
       h('thead', null, h('tr', null,
-        sortHead('Sample', 'sample', { view: 'hist' }), sortHead('Age', 'decade', { view: 'hist' }), h('th', { scope: 'col' }, 'Findings'), sortHead('Steroid z', 'z', { num: true, view: 'hist' }),
-        sortHead('RIN', 'rin', { num: true, view: 'hist' }), sortHead('Ischemic time, min', 'ischemic', { num: true, view: 'hist' }), sortHead('Autolysis', 'autolysis', { view: 'hist' }), h('th', { scope: 'col' }, 'Pathologist notes'))),
-      h('tbody', null, rows.map(r => h('tr', null,
+        sortHead('Sample', 'sample', { view: 'hist' }), sortHead('Age', 'decade', { view: 'hist' }), h('th', { scope: 'col', class: 'th-plain' }, 'Findings'), sortHead('Steroid z', 'z', { num: true, view: 'hist' }),
+        sortHead('RIN', 'rin', { num: true, view: 'hist' }), sortHead('Ischemic time, min', 'ischemic', { num: true, view: 'hist' }), sortHead('Autolysis', 'autolysis', { view: 'hist' }), h('th', { scope: 'col', class: 'th-plain' }, 'Pathologist notes'))),
+      h('tbody', null, shown.map(r => h('tr', null,
         h('th', { scope: 'row', class: 'nowrap' }, h('a', { href: gtexLink(r), rel: 'noopener', target: '_blank', class: 'mono-id', 'aria-label': `${r.tissue_sample}, open the slide on the GTEx Portal` }, r.tissue_sample)),
-        h('td', { class: 'nowrap' }, decadeLabel(r.decade)),
-        h('td', { class: 'findings' }, findings(r).map((l, i) => (i ? lowerFirst(l) : l)).join(', ') || h('span', { class: 'muted' }, 'None noted')),
-        h('td', { class: `num${r.steroid_high ? ' is-flagged-value' : ''}` }, r.steroid_high ? h('span', { class: 'cell-flag' }, icon('flag'), fmtNum(r.steroid_z, 1)) : fmtNum(r.steroid_z, 1)),
-        h('td', { class: 'num' }, Number.isFinite(r.rin) ? fmtNum(r.rin, 1) : '–'),
-        h('td', { class: 'num' }, fmtInt(r.ischemic_min)),
-        h('td', null, r.autolysis || '–'),
-        h('td', { class: 'notes' }, h('span', { class: 'note-text' }, r.notes || '–'))))))));
+        h('td', { class: 'nowrap', 'data-label': 'Age' }, decadeLabel(r.decade)),
+        h('td', { class: 'findings', 'data-label': 'Findings' }, findings(r).map((l, i) => (i ? lowerFirst(l) : l)).join(', ') || h('span', { class: 'muted' }, 'None noted')),
+        h('td', { class: `num${r.steroid_high ? ' is-flagged-value' : ''}`, 'data-label': 'Steroid z' }, r.steroid_high ? h('span', { class: 'cell-flag' }, icon('flag'), fmtNum(r.steroid_z, 1)) : fmtNum(r.steroid_z, 1)),
+        h('td', { class: 'num', 'data-label': 'RIN' }, Number.isFinite(r.rin) ? fmtNum(r.rin, 1) : '–'),
+        h('td', { class: 'num', 'data-label': 'Ischemic time, min' }, fmtInt(r.ischemic_min)),
+        h('td', { 'data-label': 'Autolysis' }, r.autolysis || '–'),
+        h('td', { class: 'notes', 'data-label': 'Pathologist notes' }, h('span', { class: 'note-text' }, r.notes || '–'))))))),
+    more);
 }
 function samplesCSV(rows) {
   downloadCSV('ovary-atlas-gtex-ovaries.csv',
@@ -1718,7 +1804,7 @@ VIEWS.about = {
   update() {
     const m = S.manifest;
     const b = region('build');
-    if (b) b.textContent = `Version ${m.version}, data built ${m.built}. ${m.dataset_note || ''}`.trim();
+    if (b) b.textContent = `Version ${m.version}, data built ${m.built}.`;
   },
 };
 
@@ -1808,8 +1894,7 @@ function wireShell() {
       const target = url.hash ? document.getElementById(url.hash.slice(1)) : null;
       if (target) target.scrollIntoView({ block: 'start' });
       else window.scrollTo({ top: 0 });
-      const head = $(`#panel-${state.tab} h2`);
-      if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+      focusPanelHead();
     });
   });
   window.addEventListener('popstate', () => {

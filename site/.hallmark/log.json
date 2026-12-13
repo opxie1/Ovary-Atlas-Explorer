@@ -1,0 +1,31 @@
+[
+ {
+  "shape": "app screen",
+  "scope": "app",
+  "theme": "cobalt",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "none (app screen): each view opens with its question, the Overview with a stats strip and the AMH lifespan dot plot",
+  "nav": "top bar with seven view tabs",
+  "footer": "one-line source credit",
+  "imagery": "charts only",
+  "photos": [],
+  "entry": "Overview: stats strip, then one gene across the lifespan (AMH dot plot)",
+  "fingerprint": "cobalt/app/top-tabs/dot-plot-signature/hairline-cut-corner-cards",
+  "sections": [
+   "Overview",
+   "Cell types",
+   "Genes",
+   "Hormones",
+   "Donors",
+   "Histology",
+   "About"
+  ],
+  "signature": "the lifespan dot plot, lineage by life stage, one gene at a time",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "Static single-page data dashboard to explore a lifespan atlas of the healthy human ovary from public single-cell studies and GTEx: overview by age group, cell-type composition by age, gene explorer (lineage by life stage dot plot plus bulk RNA by decade), hormone signaling scores, donor table with outlier flags, GTEx histology note features. Audience: lab scientists and grant reviewers. Hosted on Hugging Face Spaces.",
+  "date": "2026-12-13",
+  "mode": "build"
+ }
+]
