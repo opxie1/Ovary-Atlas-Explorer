@@ -295,7 +295,7 @@
       </section>
       <section aria-labelledby="about-stats">
         <h3 id="about-stats">Statistics</h3>
-        <p>Age trends among single-cell donors use Spearman correlation with a permutation p value (9,999 shuffles, fixed seed, so the numbers do not change between visits). There are only about 20 donors with a known adult age, and the studies all used slightly different methods, so I’d treat these trends as hints that are worth following up on.</p>
+        <p>Age trends among single-cell donors use Spearman rank correlation, but I only compare donors with others from the same study and assay, and then pool those groups. Each study handled its tissue differently, so comparing donors across studies could make a difference in method look like aging. The assay matters too: in the postmenopausal study, the two oldest donors were the only ones profiled with Drop-seq, so they aren’t part of these tests. A group only counts if it has at least three donors with a known age and recorded that cell type. The p value comes from shuffling donors within their group (9,999 shuffles, fixed seed, so the numbers do not change between visits). I test eight lineages at once, so a p value just under 0.05 could easily be chance. There are only about 20 donors with a known adult age, and the studies all used slightly different methods, so I’d treat these trends as hints that are worth following up on.</p>
         <p>In GTEx, each gene’s level is correlated with the midpoint of the donor’s age decade (Spearman). False discovery rates use the Benjamini-Hochberg method across the <span data-bind="gtex-tested">17,690</span> genes with a median of at least 1 transcript per million (TPM).</p>
       </section>
       <section aria-labelledby="about-hormones">

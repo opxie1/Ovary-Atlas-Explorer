@@ -121,32 +121,45 @@ function median(values) {
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
-/** Spearman rho with a two-sided permutation p value (fixed seed, so the result never changes). */
-function spearmanPermutation(x, y, seed) {
-  const n = x.length;
+/**
+ * Spearman-type rank correlation inside each group of donors that share a study and an assay, pooled over groups,
+ * with a two-sided permutation p value (fixed seed, so the result never changes). Donors are ranked and shuffled
+ * only within their own group, so a gap between two studies or two assays cannot look like ageing. Groups with
+ * fewer than three donors, or where x or y never varies, carry no information and are left out.
+ */
+function withinGroupTrend(x, y, donors, seed) {
+  const groups = donors.map(d => JSON.stringify([d.study, d.assay]));
+  const sets = [];
+  for (const id of new Set(groups)) {
+    const idx = groups.flatMap((v, i) => (v === id ? [i] : []));
+    const n = idx.length;
+    if (n < 3) continue;
+    const centred = values => ranks(values).map(r => (r - (n + 1) / 2) / (n + 1));
+    const a = centred(idx.map(i => x[i])), b = centred(idx.map(i => y[i]));
+    if (a.some(v => v !== 0)) sets.push({ a, b, study: donors[idx[0]].study, flat: b.every(v => v === 0) });
+  }
+  const used = sets.filter(q => !q.flat);
+  const count = list => list.reduce((t, q) => t + q.a.length, 0);
+  const n = count(used);
+  if (!n && count(sets) >= 5) return { rho: NaN, p: NaN, n: count(sets), flat: true };
   if (n < 5) return { rho: NaN, p: NaN, n };
-  const rx = ranks(x), ry = ranks(y);
-  const mx = rx.reduce((a, b) => a + b, 0) / n, my = ry.reduce((a, b) => a + b, 0) / n;
-  const cx = rx.map(v => v - mx), cy = ry.map(v => v - my);
-  const sx = Math.sqrt(cx.reduce((a, v) => a + v * v, 0)), sy = Math.sqrt(cy.reduce((a, v) => a + v * v, 0));
-  if (!(sx > 0 && sy > 0)) return { rho: NaN, p: NaN, n, flat: true };
-  let dot = 0;
-  for (let i = 0; i < n; i++) dot += cx[i] * cy[i];
-  const rho = dot / (sx * sy);
-  const rnd = mulberry32(seed);
-  const perm = cy.slice();
+  const size = k => Math.sqrt(used.reduce((t, q) => t + q[k].reduce((u, v) => u + v * v, 0), 0));
+  const norm = size('a') * size('b');
+  const corr = () => used.reduce((t, q) => t + q.a.reduce((u, v, i) => u + v * q.b[i], 0), 0) / norm;
+  const rho = corr();
   const target = Math.abs(rho) - 1e-12;
+  const rnd = mulberry32(seed);
   let hits = 0;
   for (let k = 0; k < PERMUTATIONS; k++) {
-    for (let i = n - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      const t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+    for (const { b } of used) {
+      for (let i = b.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        const t = b[i]; b[i] = b[j]; b[j] = t;
+      }
     }
-    let d = 0;
-    for (let i = 0; i < n; i++) d += cx[i] * perm[i];
-    if (Math.abs(d / (sx * sy)) >= target) hits++;
+    if (Math.abs(corr()) >= target) hits++;
   }
-  return { rho, p: (hits + 1) / (PERMUTATIONS + 1), n };
+  return { rho, p: (hits + 1) / (PERMUTATIONS + 1), n, studies: new Set(used.map(q => q.study)).size };
 }
 function niceMax(v) {
   if (!(v > 0)) return 1;
@@ -1008,7 +1021,7 @@ function compStats() {
     const out = new Map();
     S.lineages.forEach((l, i) => {
       const x = adults.map(d => d.age_years), y = adults.map(d => shareOf(d, l.id));
-      out.set(l.id, spearmanPermutation(x, y, SEED + i * 101));
+      out.set(l.id, withinGroupTrend(x, y, adults, SEED + i * 101));
     });
     compStatsCache.set(key, out);
   }
@@ -1017,7 +1030,7 @@ function compStats() {
 function statLine(st) {
   if (!st || st.n < 5) return 'Too few donors with a recorded adult age to test';
   if (st.flat) return `No variation among ${plural(st.n, 'donor')}`;
-  return `ρ ${fmtNum(st.rho)}, p ${fmtP(st.p)}, ${plural(st.n, 'donor')}`;
+  return `ρ ${fmtNum(st.rho)}, p ${fmtP(st.p)}, ${plural(st.n, 'donor')}${st.studies > 1 ? `, compared within ${numberWord(st.studies)} studies` : ''}`;
 }
 function trendWord(st) {
   if (!st || !Number.isFinite(st.rho)) return 'Not tested';
@@ -1099,7 +1112,7 @@ function renderRank(donors) {
       h('td', { class: 'num col-wide' }, fmtInt(st.n)),
       h('td', { class: 'num' }, fmtPct(my)),
       h('td', { class: 'num' }, fmtPct(mo))))))),
-  h('p', { class: 'chart-note' }, `ρ and p come from ${plural(adults.length, 'donor')} with a recorded adult age. Medians use ${plural(young.length, 'donor')} aged 12 to 39 and ${plural(old.length, 'donor')} aged 50 or over in this selection.`));
+  h('p', { class: 'chart-note' }, `ρ and p compare donors with others from the same study and assay, using the number of donors in each row. Medians use ${plural(young.length, 'donor')} aged 12 to 39 and ${plural(old.length, 'donor')} aged 50 or over in this selection.`));
 }
 
 /* ------------------------------------------------------------------ Genes */
