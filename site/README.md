@@ -6,7 +6,7 @@ colorTo: indigo
 sdk: static
 app_file: index.html
 pinned: false
-short_description: Cell types, genes and hormones of the ovary across life
+short_description: cells, genes, and hormones of ovary
 ---
 
 # Ovary Atlas Explorer
